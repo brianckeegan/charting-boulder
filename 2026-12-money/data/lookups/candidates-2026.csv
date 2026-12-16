@@ -1,0 +1,19 @@
+committee_candidate,candidate_sov,contest,votes,votes_round1,elected,match_basis,verified
+Aaron Brockett,Aaron Brockett,mayor,27061,19593,True,same name,True
+Aquiles La Grave,Aquiles La Grave,mayor,14340,10753,False,same name,True
+Taishya Adams,Taishya Adams,mayor,,8630,False,same name,True
+Lisa Jacobs,Lisa Ann Jacobs,mayor,,1734,False,middle name on ballot,True
+Jameson Goldstein,Jameson (Jamo) Goldstein,mayor,,1600,False,nickname on ballot,True
+Michael Smith,Michael Smith,,,,,owner: not the same person as the ballot name once matched (D15); no ballot name found,True
+Christina Marquis,Tina Marquis,council,23371,,True,archive crosswalk,True
+Jill Grano,Jill Adler Grano,council,23079,,True,middle name on ballot,True
+Ryan Schuchard,Ryan Schuchard,council,21903,,True,same name,True
+Tara Winer,Tara Winer,council,18108,,True,same name,True
+Samuel Fuqua,Sam Fuqua,council,17811,,True,archive crosswalk,True
+Jamillah Richmond,Jamillah Richmond,council,15377,,False,same name,True
+Ryan Jamieson,Ryan Jamieson,council,14007,,False,same name,True
+Rachel Isaacson,Rachel Rose Isaacson,council,12870,,False,middle name on ballot,True
+Benita Duran,Benita Duran,council,10519,,False,same name,True
+David Martus,Dave Martus,council,9626,,False,short first name on ballot,True
+David Rendleman,David Rendleman,,,,,owner: not the same person as the ballot name once matched (D15); no ballot name found,True
+Lynn Segal,Lynn Segal,council,2942,,False,same name,True

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who gave to whom in Boulder's __YEAR__ city election</title>
+<!-- Layout and drag adapted from Paperraven (https://github.com/aaronclauset/paperraven),
+     Copyright (c) 2026, Aaron Clauset, BSD 3-Clause License. -->
+<style>
+  /* Endorsement colors from Tableau 10 (D26): PLAN-Boulder green, Boulder Progressives blue,
+     Better Boulder orange; an overlap is split between its groups' colors. Other modes keep
+     BRL's colors (D20). */
+  :root { --surface: #ffffff; --ink: #191919; --ink2: #666666; --line: #d6d6d6;
+          --edge: rgba(25, 25, 25, 0.08); --hi: rgba(25, 25, 25, 0.45);
+          --none: #bab0ac; --measure: #4d4f51;
+          --new: #438bca; --ret: #4d4f51; --camp: #191919; }
+  html, body { margin: 0; background: var(--surface); color: var(--ink);
+               font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 12px 12px 8px; }
+  h1 { font-size: 20px; line-height: 1.25; margin: 0 0 4px; }
+  .sub { color: var(--ink2); margin: 0 0 16px; font-size: 14px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; margin-bottom: 4px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .lh { font-weight: 600; flex-basis: 100%; font-size: 12px; color: var(--ink2); margin-bottom: -2px; }
+  .legend + .legend { margin-top: 6px; }
+  .sw { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .ring { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--camp); box-sizing: border-box; }
+  .disc { width: 12px; height: 12px; border-radius: 50%; background: var(--camp); }
+  .sq { width: 11px; height: 11px; border: 2px solid var(--measure); box-sizing: border-box; transform: rotate(45deg); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 12px; font-size: 13px; }
+  .hint { color: var(--ink2); }
+  button { font: inherit; font-size: 13px; padding: 4px 10px; border: 1px solid #c8c8c8; background: #fff; border-radius: 4px; cursor: pointer; }
+  .stage { position: relative; width: 100%; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  svg { display: block; width: 100%; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+  svg text { font-family: system-ui, sans-serif; font-weight: 600; fill: var(--camp); paint-order: stroke; stroke: rgba(255,255,255,.92);
+             stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+  .tip { position: absolute; pointer-events: none; background: #fff; border: 1px solid var(--line); border-radius: 6px;
+         padding: 6px 8px; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,.12); max-width: 240px; display: none; }
+  .tip b { display: block; }
+  .src { color: var(--ink2); font-size: 12px; margin-top: 20px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 12px; }
+  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #e6e6e6; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Who gave to whom in Boulder's __YEAR__ city election</h1>
+  <p class="sub" id="sub"></p>
+  <div class="legend" aria-label="Legend for donors">
+    <b class="lh">Donors (small dots):</b>
+    <span id="legDonor" style="display:contents"></span>
+  </div>
+  <div class="legend" aria-label="Legend for campaigns">
+    <b class="lh">Campaigns (large dots), by who endorsed them:</b>
+    <span id="legCamp" style="display:contents"></span>
+    <b class="lh">Campaign shapes:</b>
+    <span><i class="disc" style="background:var(--ink2)"></i>Filled: won</span>
+    <span><i class="ring" style="border-color:var(--ink2);border-width:3px"></i>Ring: lost</span>
+    <span><i class="sq"></i>Ballot-measure committee</span>
+  </div>
+  <div class="controls">
+    <label>Color donors by <select id="mode"><option value="side">endorsing groups</option><option value="ret">first gift or returning</option><option value="party">party (voter file)</option><option value="age">age (voter file)</option><option value="home">homeowner (assessor)</option></select></label>
+    <button id="reset" type="button">Reset view</button>
+    <button id="tableBtn" type="button" aria-expanded="false">Show table</button>
+    <span class="hint">Hover or tap a campaign to see its donors. Drag a dot; scroll to zoom; drag the background to pan.</span>
+  </div>
+  <div class="stage" id="stage">
+    <svg id="net" role="img"></svg>
+    <div class="tip" id="tip" role="status"></div>
+  </div>
+  <div id="tableWrap" hidden></div>
+  <p class="src">Each dot is one person who gave to a City of Boulder candidate or ballot-measure committee; each line is a gift.
+    People are not named. Gifts from organizations, candidates to themselves, loans and anonymous gifts are left out.
+    Donors who gave to the same campaigns sit near each other. Source: City of Boulder campaign-finance filings, via BoulderPublicData.
+    Party, age and homeownership come from matching donors to the county's 2026 voter records and the assessor's owner records by name; about half of donors match, and donors to campaigns with fewer than 10 donors are not shown.
+    Chart: Brian Keegan. Layout adapted from Paperraven (BSD 3-Clause).</p>
+</div>
+<script id="network-data" type="application/json">__DATA__</script>
+<script>
+__LAYOUT_JS__
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("network-data").textContent);
+  var N = D.nodes, L = D.links, NS = "http://www.w3.org/2000/svg";
+  var svg = document.getElementById("net"), tip = document.getElementById("tip"), stage = document.getElementById("stage");
+  function el(name, attrs, parent) { var x = document.createElementNS(NS, name); for (var k in attrs) x.setAttribute(k, attrs[k]); if (parent) parent.appendChild(x); return x; }
+  N.forEach(function (n, i) { n.id = i; });
+  var adj = N.map(function () { return []; }), edgeOf = N.map(function () { return []; });
+  L.forEach(function (e, k) { adj[e[0]].push(e[1]); adj[e[1]].push(e[0]); edgeOf[e[0]].push(k); edgeOf[e[1]].push(k); });
+  var camps = N.filter(function (n) { return n.t === "c"; }), donors = N.filter(function (n) { return n.t === "d"; });
+  var nMulti = donors.filter(function (n) { return n.n >= 2; }).length, nRet = donors.filter(function (n) { return n.ret; }).length;
+  document.getElementById("sub").textContent = donors.length.toLocaleString() + " people, " + camps.length + " campaigns, " +
+    L.length.toLocaleString() + " gifts. " + nMulti.toLocaleString() + " people gave to more than one campaign; " +
+    nRet.toLocaleString() + " had given in an earlier city election.";
+  svg.setAttribute("aria-label", "Network of " + donors.length + " donors and " + camps.length + " campaigns in the " + D.year + " Boulder city election. A table view is available.");
+  // Endorsing groups (D26): code -> [color, name]. Only codes present in the data are listed.
+  // An overlap is drawn split, one hard-edged band per group (D26): an SVG gradient for the
+  // node, a CSS gradient for its legend swatch. END rows: code, SVG paint, name, CSS swatch.
+  var GROUP = {P: ["#59a14f", "PLAN-Boulder"], BP: ["#4e79a7", "Boulder Progressives"], BB: ["#f28e2b", "Better Boulder"]};
+  var defs = el("defs", {}, svg);
+  var END = ["P", "BP", "BB", "P+BP", "P+BB", "BP+BB", "P+BP+BB"].map(function (code) {
+    var g = code.split("+"), k = g.length, names = g.map(function (x) { return GROUP[x][1]; });
+    var name = k === 3 ? "All three" : names.join(" and ");
+    if (k === 1) return [code, GROUP[code][0], name, GROUP[code][0]];
+    var id = "end-" + g.join("-"), lg = el("linearGradient", {id: id, x1: 0, y1: 0, x2: 1, y2: 0}, defs), css = [];
+    g.forEach(function (x, i) { el("stop", {offset: i / k, "stop-color": GROUP[x][0]}, lg); el("stop", {offset: (i + 1) / k, "stop-color": GROUP[x][0]}, lg);
+      css.push(GROUP[x][0] + " " + Math.round(100 * i / k) + "% " + Math.round(100 * (i + 1) / k) + "%"); });
+    return [code, "url(#" + id + ")", name, "linear-gradient(90deg, " + css.join(", ") + ")"];
+  }).concat([["", "var(--none)", "None of the three", "var(--none)"]]);
+  var SIDECOL = {}, SIDENAME = {}; END.forEach(function (c) { SIDECOL[c[0]] = c[1]; SIDENAME[c[0]] = c[2]; });
+  (function () { var leg = document.getElementById("legCamp");
+    END.forEach(function (c) { if (!camps.some(function (n) { return n.kind === "candidate" && (n.side || "") === c[0]; })) return;
+      var sp = document.createElement("span"), i = document.createElement("i"); i.className = "disc"; i.style.background = c[3];
+      sp.appendChild(i); sp.appendChild(document.createTextNode(c[2])); leg.appendChild(sp); }); })();
+  var R = nodeRadius, sim = makeSim(N, L, R, D.layout);
+  sim.alpha = sim.ALPHA_MIN;   // the layout was baked at build time; the page starts at rest
+
+  var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  N.forEach(function (n) { minX = Math.min(minX, n.x - R(n)); maxX = Math.max(maxX, n.x + R(n)); minY = Math.min(minY, n.y - R(n)); maxY = Math.max(maxY, n.y + R(n)); });
+  var pad = 40, home = [minX - pad, minY - pad, maxX - minX + 2 * pad, maxY - minY + 2 * pad], view = home.slice();
+  var K = 1;  // world units per screen pixel; labels keep a 12px screen size at any zoom
+  function setView() { svg.setAttribute("viewBox", view.join(" "));
+    var k = view[2] / Math.max(1, svg.clientWidth || 700); if (Math.abs(k - K) / K > 0.01) { K = k; if (labels) placeLabels(); } }
+  function size() { var w = stage.clientWidth; svg.style.height = Math.round(Math.min(Math.max(w * home[3] / home[2], 360), 720)) + "px"; setView(); postHeight(); }
+  function toWorld(evt) { var p = svg.createSVGPoint(); p.x = evt.clientX; p.y = evt.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+
+  var world = el("g", {}, svg), edgeLayer = el("g", {}, world), nodeLayer = el("g", {}, world), labelLayer = el("g", {}, world);
+  var lines = L.map(function (e) { return el("line", {stroke: "var(--edge)", "stroke-width": 0.7}, edgeLayer); });
+  var shapes = [];
+  donors.concat(camps).forEach(function (n) {  // campaigns drawn last, on top
+    var s;
+    if (n.t === "d") s = el("circle", {r: R(n), fill: n.ret ? "var(--ret)" : "var(--new)", "fill-opacity": 0.9}, nodeLayer);
+    else if (n.kind !== "candidate") s = el("path", {fill: "#fff", stroke: "var(--measure)", "stroke-width": 2}, nodeLayer);
+    else s = el("circle", {r: R(n), fill: n.won ? SIDECOL[n.side || ""] : "#fff", stroke: n.won ? "#fff" : SIDECOL[n.side || ""], "stroke-width": n.won ? 2 : 4}, nodeLayer);  // lost: a double-width ring
+    s.style.cursor = "grab"; shapes[n.id] = s; bind(n, s);
+  });
+  var labels = null; labels = camps.map(function (n) { var t = el("text", {}, labelLayer); t.textContent = n.label.length > 26 ? n.label.slice(0, 25) + "…" : n.label; return t; });
+
+  function redraw() {
+    L.forEach(function (e, k) { var a = N[e[0]], b = N[e[1]]; lines[k].setAttribute("x1", a.x); lines[k].setAttribute("y1", a.y); lines[k].setAttribute("x2", b.x); lines[k].setAttribute("y2", b.y); });
+    N.forEach(function (n) {
+      var s = shapes[n.id];
+      if (s.tagName === "path") { var r = R(n); s.setAttribute("d", "M" + n.x + " " + (n.y - r) + "L" + (n.x + r) + " " + n.y + "L" + n.x + " " + (n.y + r) + "L" + (n.x - r) + " " + n.y + "Z"); }
+      else { s.setAttribute("cx", n.x); s.setAttribute("cy", n.y); }
+    });
+    if (labels) camps.forEach(function (n, k) { var t = labels[k]; if (t._dx !== undefined) { t.setAttribute("x", n.x + t._dx); t.setAttribute("y", n.y + t._dy); } });
+  }
+  function placeLabels() {  // right, left, above, below; skip a spot that hits a placed label or a campaign
+    var boxes = camps.map(function (n) { var r = R(n) + 2; return [n.x - r, n.y - r, n.x + r, n.y + r]; }), placed = [];
+    function hit(b, list) { return list.some(function (o) { return b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]; }); }
+    camps.map(function (n, k) { return k; }).sort(function (a, b) { return camps[b].donors - camps[a].donors; }).forEach(function (k) {
+      var n = camps[k], t = labels[k], r = R(n), w = t.textContent.length * 6.6 * K, h = 14 * K, g = 4 * K;
+      t.setAttribute("font-size", 12 * K); t.setAttribute("stroke-width", 3 * K);
+      var spots = [[n.x + r + g, n.y + h / 3, "start"], [n.x - r - g, n.y + h / 3, "end"], [n.x, n.y - r - g, "middle"], [n.x, n.y + r + h, "middle"]];
+      t.style.display = "none";
+      for (var s = 0; s < spots.length; s++) {
+        var sp = spots[s], x0 = sp[2] === "start" ? sp[0] : sp[2] === "end" ? sp[0] - w : sp[0] - w / 2, b = [x0, sp[1] - h * 0.8, x0 + w, sp[1] + h * 0.2];
+        if (b[0] < view[0] + 2 * K || b[2] > view[0] + view[2] - 2 * K || b[1] < view[1] || b[3] > view[1] + view[3]) continue;
+        if (hit(b, placed) || hit(b, boxes.filter(function (_, j) { return j !== k; }))) continue;
+        placed.push(b); t._dx = sp[0] - n.x; t._dy = sp[1] - n.y; t.setAttribute("x", sp[0]); t.setAttribute("y", sp[1]); t.setAttribute("text-anchor", sp[2]); t.style.display = ""; return;
+      }
+    });
+  }
+  var focus = -1;
+  function setFocus(i) {
+    focus = i; var on = i < 0 ? null : new Set([i].concat(adj[i]));
+    N.forEach(function (n) { shapes[n.id].style.opacity = !on || on.has(n.id) ? 1 : (n.t === "c" ? 0.35 : 0.12); });
+    L.forEach(function (e, k) { var lit = on && on.has(e[0]) && on.has(e[1]); lines[k].setAttribute("stroke", lit ? "var(--hi)" : "var(--edge)"); lines[k].setAttribute("stroke-opacity", on && !lit ? 0.3 : 1); });
+    camps.forEach(function (n, k) { labels[k].style.opacity = !on || on.has(n.id) ? 1 : 0.15; });
+  }
+  function donorSide(c) { return c ? "Gave to candidates endorsed by " + SIDENAME[c] : "Gave to no candidate endorsed by the three groups"; }
+  var money = function (v) { return "$" + Math.round(v).toLocaleString(); };
+  function show(n, evt) {
+    if (n.t === "c") {
+      var shared = adj[n.id].filter(function (j) { return N[j].n >= 2; }).length;
+      tip.innerHTML = "";
+      var b = document.createElement("b"); b.textContent = n.label; tip.appendChild(b);
+      tip.appendChild(document.createTextNode((n.kind === "candidate" ? (n.contest === "mayor" ? "Mayor" : "Council") + (n.won ? ", won" : ", lost") : "Ballot-measure committee")));
+      if (n.kind === "candidate") { tip.appendChild(document.createElement("br")); tip.appendChild(document.createTextNode(n.side ? "Endorsed by " + SIDENAME[n.side] : "Not endorsed by PLAN-Boulder, Boulder Progressives or Better Boulder")); }
+      tip.appendChild(document.createElement("br"));
+      tip.appendChild(document.createTextNode(n.donors.toLocaleString() + " donors, " + money(n.dollars)));
+      tip.appendChild(document.createElement("br"));
+      tip.appendChild(document.createTextNode(shared.toLocaleString() + " also gave to another campaign"));
+    } else {
+      tip.innerHTML = "<b>One donor</b>Gave to " + n.n + " campaign" + (n.n > 1 ? "s" : "") + " this year<br>" + donorSide(n.side || "") + "<br>" + (n.ret ? "First gave to a city campaign in " + n.first : "First gift to a city campaign") +
+        (n.party ? "<br>" + n.party + ", " + n.age + "; " + (n.home === "Homeowner" ? "homeowner" : "not an owner at that address") : "");
+    }
+    tip.style.display = "block"; move(evt);
+  }
+  function move(evt) { var box = stage.getBoundingClientRect(), x = evt.clientX - box.left + 14, y = evt.clientY - box.top + 14;
+    if (x + tip.offsetWidth > box.width) x = Math.max(4, x - tip.offsetWidth - 28); tip.style.left = x + "px"; tip.style.top = y + "px"; }
+
+  var running = false, grab = null, suppressClick = false;
+  function frame() { var moved = sim.tick(); redraw(); if (sim.alpha > sim.ALPHA_MIN && (sim.alphaTarget > 0 || moved > 0.01)) requestAnimationFrame(frame); else { running = false; placeLabels(); } }
+  function wake() { if (!running) { running = true; requestAnimationFrame(frame); } }
+  function bind(n, s) {
+    s.addEventListener("mouseenter", function (evt) { if (!grab) { show(n, evt); if (n.t === "c" && focus < 0) setFocus(n.id); } });
+    s.addEventListener("mousemove", function (evt) { if (!grab) move(evt); });
+    s.addEventListener("mouseleave", function () { if (!grab) { tip.style.display = "none"; if (n.t === "c" && !pinned) setFocus(-1); } });
+    s.addEventListener("pointerdown", function (evt) {
+      evt.preventDefault(); evt.stopPropagation(); suppressClick = false;
+      grab = {node: n, x: evt.clientX, y: evt.clientY, moved: false};
+      window.addEventListener("pointermove", dragMove); window.addEventListener("pointerup", dragEnd); window.addEventListener("pointercancel", dragEnd);
+    });
+    s.addEventListener("click", function (evt) {
+      if (suppressClick) { suppressClick = false; return; }
+      if (n.t === "c") { pinned = focus !== n.id || !pinned; setFocus(pinned ? n.id : -1); show(n, evt); }
+    });
+  }
+  var pinned = false;
+  function dragMove(evt) {
+    if (!grab) return; var n = grab.node;
+    if (!grab.moved) { if (Math.abs(evt.clientX - grab.x) + Math.abs(evt.clientY - grab.y) < 5) return;
+      grab.moved = true; tip.style.display = "none"; sim.alphaTarget = sim.DRAG_ALPHA; sim.alpha = Math.max(sim.alpha, sim.DRAG_ALPHA); }
+    var p = toWorld(evt); n.fx = p.x; n.fy = p.y; wake();
+  }
+  function dragEnd() {
+    window.removeEventListener("pointermove", dragMove); window.removeEventListener("pointerup", dragEnd); window.removeEventListener("pointercancel", dragEnd);
+    if (!grab) return; var n = grab.node;
+    if (grab.moved) { suppressClick = true; n.fx = null; n.fy = null; sim.alphaTarget = 0; wake(); }
+    grab = null;
+  }
+  svg.addEventListener("wheel", function (evt) {
+    evt.preventDefault(); var s = evt.deltaY > 0 ? 1.12 : 1 / 1.12, p = toWorld(evt);
+    view = [p.x - (p.x - view[0]) * s, p.y - (p.y - view[1]) * s, view[2] * s, view[3] * s]; setView();
+  }, {passive: false});
+  var pan = null;
+  svg.addEventListener("pointerdown", function (evt) { if (grab) return; pan = {x: evt.clientX, y: evt.clientY, v: view.slice()};
+    window.addEventListener("pointermove", panMove); window.addEventListener("pointerup", panEnd); });
+  function panMove(evt) { if (!pan) return; var k = view[2] / svg.clientWidth;
+    view = [pan.v[0] - (evt.clientX - pan.x) * k, pan.v[1] - (evt.clientY - pan.y) * k, view[2], view[3]]; setView(); }
+  function panEnd(evt) { window.removeEventListener("pointermove", panMove); window.removeEventListener("pointerup", panEnd);
+    if (pan && Math.abs(evt.clientX - pan.x) + Math.abs(evt.clientY - pan.y) < 4) { pinned = false; setFocus(-1); tip.style.display = "none"; } pan = null; }
+  document.getElementById("reset").addEventListener("click", function () { view = home.slice(); setView(); pinned = false; setFocus(-1); tip.style.display = "none"; });
+
+  var tb = document.getElementById("tableBtn"), tw = document.getElementById("tableWrap");
+  tb.addEventListener("click", function () {
+    var open = tw.hidden; tw.hidden = !open; tb.setAttribute("aria-expanded", String(open)); tb.textContent = open ? "Hide table" : "Show table";
+    if (open && !tw.firstChild) {
+      var t = document.createElement("table"), head = ["Campaign", "Race", "Endorsed by", "Donors", "Itemized gifts", "Also gave elsewhere", "Gave before"];
+      var tr = t.createTHead().insertRow(); head.forEach(function (h, i) { var th = document.createElement("th"); th.textContent = h; if (i > 2) th.className = "n"; tr.appendChild(th); });
+      var body = t.createTBody();
+      camps.slice().sort(function (a, b) { return b.donors - a.donors; }).forEach(function (n) {
+        var row = body.insertRow(), vals = [n.label, n.kind === "candidate" ? (n.contest === "mayor" ? "Mayor" : "Council") + (n.won ? ", won" : ", lost") : "Ballot measure",
+          n.kind === "candidate" ? (n.side ? SIDENAME[n.side] : "None of the three") : "", n.donors.toLocaleString(), money(n.dollars), adj[n.id].filter(function (j) { return N[j].n >= 2; }).length.toLocaleString(),
+          adj[n.id].filter(function (j) { return N[j].ret; }).length.toLocaleString()];
+        vals.forEach(function (v, i) { var c = row.insertCell(); c.textContent = v; if (i > 2) c.className = "n"; });
+      });
+      tw.appendChild(t);
+    }
+    postHeight();
+  });
+  function postHeight() { try { parent.postMessage({type: "embed-size", height: document.documentElement.scrollHeight}, "*"); } catch (e) {} }
+  var modeSel = document.getElementById("mode");
+  var NOT = ["", "#c9cacb", "Not matched to a voter, or not shown"];
+  var MODES = {  // colors from BRL's palette where they carry over (D20, D23)
+    side: {get: function (n) { return n.side || ""; }, cats: END.map(function (c) { return [c[0], c[1], c[0] ? "Gave to " + c[2] + " picks" : "To none of their picks", c[3]]; })},
+    ret: {get: function (n) { return n.ret ? "r" : "n"; }, cats: [["n", "var(--new)", "First gift to a city campaign this year"], ["r", "var(--ret)", "Gave in an earlier city election (2015 on)"]]},
+    party: {get: function (n) { return n.party || ""; }, cats: [["Democrat", "#438bca", "Democrat"], ["Unaffiliated", "#7a5195", "Unaffiliated"], ["Republican", "#d1495b", "Republican"], ["Other party", "#4d4f51", "Other party"], NOT]},
+    age: {get: function (n) { return n.age || ""; }, cats: [["18-29", "#a9cbe9", "18-29"], ["30-44", "#6fa6d8", "30-44"], ["45-64", "#438bca", "45-64"], ["65+", "#24598a", "65 and over"], NOT]},
+    home: {get: function (n) { return n.home || ""; }, cats: [["Homeowner", "#438bca", "Owns the home where registered"], ["Not an owner at that address", "#c46a17", "Does not own it"], NOT]}
+  };
+  function recolor() {
+    var M = MODES[modeSel.value], col = {};
+    M.cats.forEach(function (c) { col[c[0]] = c[1]; });
+    donors.forEach(function (n) { shapes[n.id].setAttribute("fill", col[M.get(n)] || "#c9cacb"); });
+    var leg = document.getElementById("legDonor"); leg.textContent = "";
+    M.cats.forEach(function (c) { var k = donors.filter(function (n) { return M.get(n) === c[0]; }).length; if (!k) return; var sp = document.createElement("span"), i = document.createElement("i"); i.className = "sw"; i.style.background = c[3] || c[1];
+      sp.appendChild(i); sp.appendChild(document.createTextNode(c[2] + " (" + k.toLocaleString() + ")")); leg.appendChild(sp); });
+  }
+  modeSel.addEventListener("change", recolor); recolor();
+  redraw(); size(); placeLabels();
+  new ResizeObserver(size).observe(stage);
+})();
+</script>
+</body>
+</html>

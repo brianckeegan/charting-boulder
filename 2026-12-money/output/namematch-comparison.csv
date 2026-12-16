@@ -1,0 +1,83 @@
+run,scope,measure,value
+namematch,2026 donors,donors,1740.0
+namematch,2026 donors,linked by rules,892.0
+namematch,2026 donors,linked after Name Match,931.0
+namematch,2026 donors,Name Match links,865.0
+namematch,2026 donors,both link,826.0
+namematch,2026 donors,"both link, same voter",825.0
+namematch,2026 donors,new links,39.0
+namematch,2026 donors,rule links not confirmed,66.0
+namematch,all donors,donors,8889.0
+namematch,all donors,linked by rules,4013.0
+namematch,all donors,linked after Name Match,4237.0
+namematch,all donors,Name Match links,3392.0
+namematch,all donors,both link,3168.0
+namematch,all donors,"both link, same voter",3158.0
+namematch,all donors,new links,224.0
+namematch,all donors,rule links not confirmed,845.0
+namematch,keys with ZIP (2015-2023),donors,5774.0
+namematch,keys with ZIP (2015-2023),linked by rules,2607.0
+namematch,keys with ZIP (2015-2023),linked after Name Match,2726.0
+namematch,keys with ZIP (2015-2023),Name Match links,2083.0
+namematch,keys with ZIP (2015-2023),both link,1964.0
+namematch,keys with ZIP (2015-2023),"both link, same voter",1954.0
+namematch,keys with ZIP (2015-2023),new links,119.0
+namematch,keys with ZIP (2015-2023),rule links not confirmed,643.0
+namematch,keys without ZIP (2024-2026),donors,3115.0
+namematch,keys without ZIP (2024-2026),linked by rules,1406.0
+namematch,keys without ZIP (2024-2026),linked after Name Match,1511.0
+namematch,keys without ZIP (2024-2026),Name Match links,1309.0
+namematch,keys without ZIP (2024-2026),both link,1204.0
+namematch,keys without ZIP (2024-2026),"both link, same voter",1204.0
+namematch,keys without ZIP (2024-2026),new links,105.0
+namematch,keys without ZIP (2024-2026),rule links not confirmed,202.0
+namematch,held-out voter pairs,"held-out precision: name, birth year, address",0.983
+namematch,held-out voter pairs,"held-out recall: name, birth year, address",0.969
+namematch,held-out voter pairs,"held-out true pairs: name, birth year, address",3865.0
+namematch,held-out voter pairs,"held-out precision: no birth date, address on both",0.995
+namematch,held-out voter pairs,"held-out recall: no birth date, address on both",0.803
+namematch,held-out voter pairs,"held-out true pairs: no birth date, address on both",1258.0
+namematch,held-out voter pairs,"held-out precision: no birth date, address missing",0.973
+namematch,held-out voter pairs,"held-out recall: no birth date, address missing",0.812
+namematch,held-out voter pairs,"held-out true pairs: no birth date, address missing",1310.0
+namematch-era,2026 donors,donors,1740.0
+namematch-era,2026 donors,linked by rules,892.0
+namematch-era,2026 donors,linked after Name Match,969.0
+namematch-era,2026 donors,Name Match links,933.0
+namematch-era,2026 donors,both link,856.0
+namematch-era,2026 donors,"both link, same voter",853.0
+namematch-era,2026 donors,new links,77.0
+namematch-era,2026 donors,rule links not confirmed,36.0
+namematch-era,all donors,donors,8889.0
+namematch-era,all donors,linked by rules,4013.0
+namematch-era,all donors,linked after Name Match,4521.0
+namematch-era,all donors,Name Match links,4133.0
+namematch-era,all donors,both link,3625.0
+namematch-era,all donors,"both link, same voter",3604.0
+namematch-era,all donors,new links,508.0
+namematch-era,all donors,rule links not confirmed,388.0
+namematch-era,keys with ZIP (2015-2023),donors,5774.0
+namematch-era,keys with ZIP (2015-2023),linked by rules,2607.0
+namematch-era,keys with ZIP (2015-2023),linked after Name Match,2938.0
+namematch-era,keys with ZIP (2015-2023),Name Match links,2646.0
+namematch-era,keys with ZIP (2015-2023),both link,2315.0
+namematch-era,keys with ZIP (2015-2023),"both link, same voter",2295.0
+namematch-era,keys with ZIP (2015-2023),new links,331.0
+namematch-era,keys with ZIP (2015-2023),rule links not confirmed,292.0
+namematch-era,keys without ZIP (2024-2026),donors,3115.0
+namematch-era,keys without ZIP (2024-2026),linked by rules,1406.0
+namematch-era,keys without ZIP (2024-2026),linked after Name Match,1583.0
+namematch-era,keys without ZIP (2024-2026),Name Match links,1487.0
+namematch-era,keys without ZIP (2024-2026),both link,1310.0
+namematch-era,keys without ZIP (2024-2026),"both link, same voter",1309.0
+namematch-era,keys without ZIP (2024-2026),new links,177.0
+namematch-era,keys without ZIP (2024-2026),rule links not confirmed,96.0
+namematch-era,held-out voter pairs,"held-out precision: name, birth year, address",0.986
+namematch-era,held-out voter pairs,"held-out recall: name, birth year, address",0.948
+namematch-era,held-out voter pairs,"held-out true pairs: name, birth year, address",21136.0
+namematch-era,held-out voter pairs,"held-out precision: no birth date, address on both",0.991
+namematch-era,held-out voter pairs,"held-out recall: no birth date, address on both",0.716
+namematch-era,held-out voter pairs,"held-out true pairs: no birth date, address on both",2088.0
+namematch-era,held-out voter pairs,"held-out precision: no birth date, address missing",0.879
+namematch-era,held-out voter pairs,"held-out recall: no birth date, address missing",0.911
+namematch-era,held-out voter pairs,"held-out true pairs: no birth date, address missing",2072.0

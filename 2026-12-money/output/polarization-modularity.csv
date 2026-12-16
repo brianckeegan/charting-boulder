@@ -1,0 +1,8 @@
+year,slate_modularity,null_shuffled_labels,best_split_modularity,share_donors_both_slates,donors,candidate_campaigns,share_donors_A_only_and_B_only,donors_to_one_side_candidates,candidates_on_both_slates,donors_to_both_slate_candidates_only
+2015,0.4358,-0.0007,0.5188,0.1129,1359,16,0.0511,939,1,97
+2017,0.4543,-0.0005,0.6276,0.009,1521,14,0.0245,1225,0,0
+2019,0.4253,-0.0008,0.6096,0.0057,1454,16,0.0156,1219,0,0
+2021,0.4775,-0.0006,0.6139,0.0077,1302,10,0.0165,911,0,0
+2023,0.4387,-0.0006,0.5252,0.0655,1557,14,0.0265,1319,1,70
+2025,0.4019,-0.0007,0.5596,0.1218,873,10,0.0424,637,1,77
+2026,0.4036,-0.0003,0.5987,0.1332,1749,17,0.0577,1421,2,170

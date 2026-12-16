@@ -1,0 +1,205 @@
+"""Where the 2026 donors live: donors matched to the county voter file by name, mapped by
+City of Boulder precinct (decision-log.md, D41).
+
+Run from the folder: python pipeline/donor_precincts.py (needs the private boulder-voter-data
+archive for the 2026 ballot report). The map section is what money.ipynb shows; it reads only
+data/processed/ and Part 2's precinct shapes.
+
+The match, private: each 2026 donor (a person who gave to a 2026 city campaign) is matched to
+the 2026 ballot report, the county's list of voters sent a ballot, by cleaned first and last
+name, in four tries, stopping at the first that finds exactly one voter:
+  1. the name as filed, unique among all county voters;
+  2. the name as filed, unique among voters in City of Boulder precincts;
+  3. BoulderPublicData's standardized first name (Jim -> James), unique countywide;
+  4. the standardized name, unique among City of Boulder voters.
+A name shared by two or more voters at every try stays unmatched. The voter's precinct places
+the donor. The donor-to-voter table names people, so it is written only to the ignored
+data/private/; data/processed/ gets precinct totals.
+"""
+# %% [donor-precinct-match]
+import io, contextlib, json, os, sys
+from pathlib import Path
+import numpy as np, pandas as pd
+sys.path.insert(0, str(Path(__file__).parent) if "__file__" in globals() else "pipeline")
+import finance_source
+from retrieval_keys import clean_name
+
+ARCH = Path(os.environ.get("BOULDER_VOTER_DATA", "../../boulder-voter-data")).resolve()
+PROC, PRIV = Path("data/processed"), Path("data/private")
+PRECINCTS = Path("../2027-01-place/data/processed/precincts.geojson")  # Part 2's shapes; in_city marks the city's 60
+# Without the private voter archive (a public clone), skip the match: the map below reads the
+# precinct totals committed in data/processed/.
+if not (ARCH / "ballot-reports" / "2026-general.txt.gz").exists():
+    print("No voter archive here: the donor-to-voter match is skipped; the map reads data/processed/.")
+else:
+    C = finance_source.load("contributions")
+    C = C[(C.election_year == "2026") & (C.is_organization != "True") & (C.is_anonymous != "True")
+          & (C.is_from_candidate != "True") & C.contribution_type.isin(["Monetary", "In-Kind"])].copy()
+    C["amount"] = pd.to_numeric(C.amount, errors="coerce").fillna(0.0)
+    C = C[C.amount > 0]
+    cl = [clean_name(f, l) for f, l in zip(C.contributor_first_name_as_filed, C.contributor_last_name_as_filed)]
+    C["name"] = [f"{f} {l}".strip() for f, l, _ in cl]
+    std = [clean_name(f, l) for f, l in zip(C.contributor_first_name_std, C.contributor_last_name_std)]
+    C["name_std"] = [f"{f} {l}".strip() for f, l, _ in std]
+    one_word = C[~C.name.str.contains(" ")]
+    C = C[C.name.str.contains(" ")]  # a first and a last name
+
+    # Reconciliation with Section 1.6's donor count (review M3). That count is the donors in the
+    # network's edge list: gifts to candidate and ballot-measure committees only. This map counts
+    # gifts to any city committee, slate and independent-expenditure committees included, but
+    # needs a first and a last name. The difference is computed here, not described from memory.
+    EDGE_TYPES = {"Official Candidate Committee", "Issue Committee", "Ballot Measure Committee"}
+    E26 = pd.read_csv(PROC / "donor-campaign-edges.csv").query("year == 2026")
+    edge_names = set(C[C.committee_type.isin(EDGE_TYPES)].name) | set(one_word[one_word.committee_type.isin(EDGE_TYPES)].name)
+    assert len(edge_names) == E26.donor_id.nunique(), (len(edge_names), E26.donor_id.nunique())
+    map_names = set(C.name)
+    recon = pd.Series({"donors in the edge list (Section 1.6)": len(edge_names),
+                       "donors on this map's list": len(map_names),
+                       "on both": len(edge_names & map_names),
+                       "map only: gave only to slate or independent-expenditure committees": len(map_names - edge_names),
+                       "edge list only: a one-word name, which cannot be matched to a voter": len(edge_names - map_names)})
+    recon.to_csv("output/donor-count-reconciliation.csv", header=["donors"])
+    print(recon.to_string())
+
+    # Which gifts support a Boulder Progressives pick: its council and mayoral candidates (Part 1's
+    # campaigns.csv), its own slate committee, and committees backing a measure it endorsed yes, per
+    # BoulderPublicData's committee crosswalk (data/lookups/bp-measures-2026.csv). In 2026 that
+    # measure committee is the firefighters' committee for 2L; the committee against 2K opposed one.
+    with contextlib.redirect_stdout(io.StringIO()):
+        XW = finance_source.load("committee-crosswalk")
+    XW = XW[XW.election_year == "2026"]
+    camp = pd.read_csv(PROC / "campaigns.csv")
+    bp_cands = set(camp[(camp.year == 2026) & camp.endorsed_by.fillna("").str.contains("BP")].candidate_sov)
+    bp_yes = set(pd.read_csv("data/lookups/bp-measures-2026.csv").query("position == 'yes'").measure.astype(str))
+    bp_committees = set(XW[(XW.target_kind == "candidate") & XW.candidate_name_ballot.isin(bp_cands)].committee_number) | \
+        set(XW[(XW.target_kind == "measure") & XW.measure.isin(bp_yes) & (XW.side == "support")].committee_number) | \
+        set(C[C.committee_name.str.contains("Boulder Progressives") & (C.committee_type == "Unofficial Candidate Committee")].committee_number)
+    C["supports_bp"] = C.committee_number.isin(bp_committees)
+
+    # The voter file: the 2026 ballot report, names cleaned the same way.
+    vb = pd.read_csv(ARCH / "ballot-reports" / "2026-general.txt.gz", sep="|", dtype=str, encoding="latin-1", quoting=3,
+                     usecols=["VOTER_ID", "FIRST_NAME", "LAST_NAME", "PRECINCT"]).fillna("").drop_duplicates("VOTER_ID")
+    vcl = [clean_name(f, l) for f, l in zip(vb.FIRST_NAME, vb.LAST_NAME)]
+    vb["name"] = [f"{f} {l}".strip() for f, l, _ in vcl]
+    shapes = json.load(open(PRECINCTS))["features"]
+    city_precincts = {f["properties"]["precinct"] for f in shapes if f["properties"]["in_city"]}
+    vb["in_city"] = vb.PRECINCT.isin(city_precincts)
+    county_n = vb.name.value_counts()
+    county_one = vb.drop_duplicates("name", keep=False).set_index("name").PRECINCT
+    city_one = vb[vb.in_city].drop_duplicates("name", keep=False).set_index("name").PRECINCT
+
+    donors = C.groupby("name").agg(name_std=("name_std", "first"), gifts=("amount", "size"), dollars=("amount", "sum"),
+                                   supports_bp=("supports_bp", "max")).reset_index()
+
+
+    def place(r):
+        for key, tier in ((r["name"], "as filed"), (r.name_std, "standardized first name")):
+            if key in county_one.index: return county_one[key], f"{tier}, unique in county"
+            if key in city_one.index: return city_one[key], f"{tier}, unique in city"
+        return "", "not matched (no voter by that name)" if r["name"] not in county_n.index else "not matched (several voters)"
+
+
+    pl = [place(r) for _, r in donors.iterrows()]
+    donors["precinct"] = [p for p, _ in pl]; donors["how"] = [h for _, h in pl]
+    donors["in_city"] = donors.precinct.isin(city_precincts)
+    PRIV.mkdir(exist_ok=True)
+    donors.to_csv(PRIV / "donor-precinct-matches-2026.csv", index=False)  # names: never staged
+    print(f"{len(donors):,} 2026 donors (people); matched {int((donors.precinct != '').sum()):,} "
+          f"({(donors.precinct != '').mean():.1%}); in City of Boulder precincts {int(donors.in_city.sum()):,}")
+    print(donors.how.value_counts().to_string())
+
+    # Precinct totals, city precincts only; voters (sent a 2026 ballot) give a rate per 1,000.
+    m = donors[donors.in_city]
+    T = (m.groupby("precinct").agg(donors=("name", "size"), dollars=("dollars", "sum"),
+                                   donors_supporting_bp=("supports_bp", "sum"))
+         .reindex(sorted(city_precincts)).fillna(0))
+    T["voters"] = vb[vb.in_city].groupby("PRECINCT").size().reindex(T.index).fillna(0).astype(int)
+    T["donors_per_1000_voters"] = (1000 * T.donors / T.voters.replace(0, np.nan)).round(1)
+    # A precinct with 1 to 9 placed donors shows "fewer than 10": its donor count, dollars, Boulder
+    # Progressives count, rate, and share are blank, and the map draws it gray (the series' rule for
+    # small groups, Part 3 D4; review M4, the owner's option a). A precinct with no donors shows 0.
+    MIN_DONORS = 10
+    T["share_supporting_bp"] = (100 * T.donors_supporting_bp / T.donors).round(1)
+    T["fewer_than_10_donors"] = (T.donors > 0) & (T.donors < MIN_DONORS)
+    T.loc[T.fewer_than_10_donors, ["donors", "dollars", "donors_supporting_bp", "donors_per_1000_voters",
+                                   "share_supporting_bp"]] = np.nan
+    T = T.astype({"donors": "Int64", "donors_supporting_bp": "Int64"}).round({"dollars": 0})
+    T.rename_axis("precinct").to_csv(PROC / "donors-by-precinct-2026.csv")
+    summary = pd.Series({"2026 donors (people)": len(donors), "matched to a voter": int((donors.precinct != "").sum()),
+                         "in City of Boulder precincts": int(donors.in_city.sum()),
+                         "in other Boulder County precincts": int(((donors.precinct != "") & ~donors.in_city).sum()),
+                         "not matched": int((donors.precinct == "").sum())})
+    summary.to_csv(PROC / "donors-by-precinct-2026-summary.csv", header=["donors"])
+    print(summary.to_string())
+
+
+# %% [donor-precinct-map]
+# Figure 11: three maps of the city's 60 precincts, from the precinct totals above: the number of
+# 2026 donors who live there, their total gifts to city campaigns, and the share of them who gave
+# to a Boulder Progressives pick. Only donors matched to a voter are counted (D41). The shapes
+# are Part 2's GeoJSON, drawn with matplotlib alone (no GIS package needed).
+import json
+import matplotlib.pyplot as plt
+from matplotlib.collections import PatchCollection
+from matplotlib.patches import Polygon
+from chartkit import datawrapper, frame, FILINGS
+# Input from another folder (README, "Inputs from other folders"): Part 2's precinct shapes.
+if not Path("../2027-01-place/data/processed/precincts.geojson").exists():
+    raise SystemExit("Missing ../2027-01-place/data/processed/precincts.geojson: run 2027-01-place's retrieval first.")
+T = pd.read_csv("data/processed/donors-by-precinct-2026.csv", dtype={"precinct": str}).set_index("precinct")
+assert not ((T.donors > 0) & (T.donors < 10)).any()  # no published count of 1 to 9
+S = pd.read_csv("data/processed/donors-by-precinct-2026-summary.csv", index_col=0).donors
+feats = [f for f in json.load(open("../2027-01-place/data/processed/precincts.geojson"))["features"] if f["properties"]["in_city"]]
+
+
+def rings(geom):
+    """Outer rings of a Polygon or MultiPolygon, as lists of (lon, lat)."""
+    polys = [geom["coordinates"]] if geom["type"] == "Polygon" else geom["coordinates"]
+    return [poly[0] for poly in polys]
+
+
+sh = T.share_supporting_bp.dropna()  # precincts with 10 or more placed donors
+pin = {"donors_2026": int(S["2026 donors (people)"]), "matched": int(S["matched to a voter"]),
+       "in_city": int(S["in City of Boulder precincts"]),
+       "share_supporting_bp_range": [float(sh.min()), float(sh.max())], "precincts_with_share": int(len(sh)),
+       "donors_per_precinct_range": [int(T.donors.min()), int(T.donors.max())],
+       "precincts_fewer_than_10_donors": int(T.fewer_than_10_donors.sum()),
+       "donors_in_edge_list": int(pd.read_csv("output/donor-count-reconciliation.csv", index_col=0).donors.iloc[0]),
+       "dollars_per_precinct_range": [float(T.dollars.min()), float(T.dollars.max())]}
+json.dump(pin, open("output/donor-precincts-pinned.json", "w"), indent=1)
+FIG11 = dict(title=(f"Boulder Progressives' picks drew {sh.min():.0f}% to {sh.max():.0f}% of a precinct's donors"),
+             subtitle=("2026 donors to City of Boulder campaigns by the precinct where they are registered to vote: "
+                       "number of donors, total given (dollars), and share who gave to a Boulder Progressives pick (%)"),
+             source=FILINGS + "; Boulder County 2026 voter list; endorsing groups' published slates",
+             notes=(f"People only. Donors are matched to the voter list by name; a name shared by two or more voters "
+                    f"is not placed. {pin['in_city']:,} of {pin['donors_2026']:,} donors are placed in a city precinct. "
+                    "A Boulder Progressives pick: its six council candidates, its mayoral candidate, its slate "
+                    "committee, or the committee for 2L, a measure it endorsed. A precinct with 1 to 9 placed donors "
+                    f"is gray and its values are blank ({pin['precincts_fewer_than_10_donors']} precincts). "
+                    f"This count of donors ({pin['donors_2026']:,}) is {pin['donors_2026'] - pin['donors_in_edge_list']} "
+                    f"more than Figure 8's ({pin['donors_in_edge_list']:,}): it includes people who gave only to slate "
+                    "or independent-expenditure committees."))
+datawrapper(T.drop(columns="fewer_than_10_donors").rename(columns={"donors": "Donors", "dollars": "Total given ($)",
+                              "donors_supporting_bp": "Donors to a Boulder Progressives pick",
+                              "voters": "Voters sent a 2026 ballot", "donors_per_1000_voters": "Donors per 1,000 voters",
+                              "share_supporting_bp": "Share to a Boulder Progressives pick (%)"}).rename_axis("Precinct"),
+            "fig11-donors-by-precinct-2026", **FIG11)
+fig, axes = plt.subplots(1, 3, figsize=(15, 6.2))
+for ax, (col, cmap, label, fmt) in zip(axes, [("donors", "Purples", "Donors", "{:,.0f}"),
+                                             ("dollars", "Purples", "Total given ($)", "${:,.0f}"),
+                                             ("share_supporting_bp", "Blues", "Share to a Boulder Progressives pick (%)", "{:.0f}%")]):
+    patches, vals = [], []
+    for f in feats:
+        v = T[col].get(f["properties"]["precinct"], np.nan)
+        for ring in rings(f["geometry"]):
+            patches.append(Polygon(ring, closed=True)); vals.append(v)
+    pc = PatchCollection(patches, cmap=plt.get_cmap(cmap).with_extremes(bad="#d9d9d9"), edgecolor="white", linewidth=0.4)
+    pc.set_array(np.ma.masked_invalid(np.array(vals, dtype=float)))  # blank shares draw gray
+    ax.add_collection(pc); ax.autoscale_view(); ax.set_aspect(1 / np.cos(np.radians(40.0)))
+    cb = fig.colorbar(pc, ax=ax, shrink=0.6, format=plt.FuncFormatter(lambda v, _, f=fmt: f.format(v)))
+    cb.set_label(label); ax.set_title(label, fontsize=10); ax.set_axis_off()
+    ax.legend(handles=[plt.Rectangle((0, 0), 1, 1, color="#d9d9d9")], labels=["Fewer than 10 donors"],
+              loc="lower left", fontsize=7, frameon=False)
+frame(fig, **FIG11)
+fig.savefig("output/fig11-donors-by-precinct-2026.png", dpi=200)
+plt.close(fig)

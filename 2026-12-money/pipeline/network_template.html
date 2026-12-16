@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who gave to whom in Boulder's __YEAR__ city election</title>
+<style>
+  :root { --surface: #ffffff; --ink: #191919; --ink2: #666666; --grid: #e6e6e6;
+          --new: #257de0; --ret: #f47230; --camp: #191919; }
+  html, body { margin: 0; background: var(--surface); color: var(--ink);
+               font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 12px 12px 8px; }
+  h1 { font-size: 20px; line-height: 1.25; margin: 0 0 4px; }
+  .sub { color: var(--ink2); margin: 0 0 16px; font-size: 14px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink); margin-bottom: 4px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .ring { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--camp); box-sizing: border-box; }
+  .sq { width: 11px; height: 11px; border: 2px solid var(--camp); box-sizing: border-box; transform: rotate(45deg); }
+  .disc { width: 12px; height: 12px; border-radius: 50%; background: var(--camp); }
+  .stage { position: relative; width: 100%; }
+  canvas { display: block; width: 100%; touch-action: manipulation; }
+  .tip { position: absolute; pointer-events: none; background: #fff; border: 1px solid #d0d0d0; border-radius: 6px;
+         padding: 6px 8px; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,.12); max-width: 240px; display: none; }
+  .tip b { display: block; }
+  .controls { display: flex; gap: 8px; align-items: center; margin: 4px 0 20px; font-size: 13px; }
+  button { font: inherit; font-size: 13px; padding: 4px 10px; border: 1px solid #c8c8c8; background: #fff; border-radius: 4px; cursor: pointer; }
+  .src { color: var(--ink2); font-size: 12px; margin-top: 24px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 8px; }
+  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--grid); }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  @media (forced-colors: active) { .sw { forced-color-adjust: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Who gave to whom in Boulder's __YEAR__ city election</h1>
+  <p class="sub" id="sub"></p>
+  <div class="legend" aria-label="Legend">
+    <span><i class="sw" style="background:var(--new)"></i>First gift to a city campaign this year</span>
+    <span><i class="sw" style="background:var(--ret)"></i>Gave in an earlier city election (2015 on)</span>
+    <span><i class="disc"></i>Campaign that won</span>
+    <span><i class="ring"></i>Campaign that lost</span>
+    <span><i class="sq"></i>Ballot-measure committee</span>
+  </div>
+  <div class="controls">
+    <button id="reset" type="button">Show all</button>
+    <button id="tableBtn" type="button" aria-expanded="false">Show table</button>
+    <span style="color:var(--ink2)" id="hint">Tap or hover a campaign to see its donors and its name if hidden.</span>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="cv" role="img" aria-label=""></canvas>
+    <div class="tip" id="tip" role="status"></div>
+  </div>
+  <div id="tableWrap" hidden></div>
+  <p class="src">Each dot is one person who gave to a City of Boulder candidate or issue committee; each line is a gift.
+    People are not named. Gifts from organizations, candidates to themselves, loans and anonymous gifts are left out.
+    Positions come from a force-directed layout: donors who gave to the same campaigns sit near each other.
+    Source: City of Boulder campaign-finance filings, via BoulderPublicData. Chart: Brian Keegan.</p>
+</div>
+<script>
+const DATA = __DATA__;
+(function () {
+  const N = DATA.nodes, L = DATA.links, cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  const tip = document.getElementById("tip"), stage = document.getElementById("stage");
+  const css = getComputedStyle(document.documentElement);
+  const COL = { new: css.getPropertyValue("--new").trim(), ret: css.getPropertyValue("--ret").trim(), camp: css.getPropertyValue("--camp").trim() };
+  const adj = N.map(() => []);
+  L.forEach(([a, b]) => { adj[a].push(b); adj[b].push(a); });
+  const camps = N.map((n, i) => i).filter(i => N[i].t === "c");
+  const donors = N.filter(n => n.t === "d");
+  const nRet = donors.filter(n => n.ret).length, nMulti = donors.filter(n => n.n >= 2).length;
+  document.getElementById("sub").textContent =
+    `${donors.length.toLocaleString()} people, ${camps.length} campaigns, ${L.length.toLocaleString()} gifts. ` +
+    `${nMulti.toLocaleString()} people gave to more than one campaign; ${nRet.toLocaleString()} had given in an earlier city election.`;
+  cv.setAttribute("aria-label", `Network of ${donors.length} donors and ${camps.length} campaigns in the ${DATA.year} Boulder city election. A table view is available.`);
+  const maxDon = Math.max(...camps.map(i => N[i].donors));
+  const rCamp = i => 5 + 9 * Math.sqrt(N[i].donors / maxDon);
+  let W = 0, H = 0, PAD = 28, sel = -1, hov = -1;
+  const px = n => PAD + n.x * (W - 2 * PAD), py = n => PAD + n.y * (H - 2 * PAD);
+
+  function size() {
+    W = stage.clientWidth; H = Math.round(Math.min(Math.max(W * 0.85, 360), 720));
+    const d = window.devicePixelRatio || 1;
+    cv.width = W * d; cv.height = H * d; cv.style.height = H + "px";
+    ctx.setTransform(d, 0, 0, d, 0, 0); draw(); postHeight();
+  }
+  function lit(i) { // nodes in focus: the selected or hovered campaign, its donors
+    const f = sel >= 0 ? sel : (hov >= 0 && N[hov].t === "c" ? hov : -1);
+    if (f < 0) return null;
+    const s = new Set([f]); adj[f].forEach(j => s.add(j)); return s;
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    const F = lit();
+    ctx.lineWidth = 0.6;
+    for (const [a, b] of L) {
+      const on = F && F.has(a) && F.has(b);
+      ctx.strokeStyle = F ? (on ? "rgba(25,25,25,.35)" : "rgba(25,25,25,.03)") : "rgba(25,25,25,.07)";
+      ctx.beginPath(); ctx.moveTo(px(N[a]), py(N[a])); ctx.lineTo(px(N[b]), py(N[b])); ctx.stroke();
+    }
+    N.forEach((n, i) => {
+      if (n.t !== "d") return;
+      const on = !F || F.has(i);
+      ctx.globalAlpha = on ? 0.9 : 0.12;
+      ctx.fillStyle = n.ret ? COL.ret : COL.new;
+      ctx.beginPath(); ctx.arc(px(n), py(n), n.n >= 2 ? 3 : 2.2, 0, 7); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    camps.forEach(i => {
+      const n = N[i], r = rCamp(i), on = !F || F.has(i);
+      ctx.globalAlpha = on ? 1 : 0.35;
+      ctx.beginPath(); ctx.arc(px(n), py(n), r + 2, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); // 2px surface ring
+      if (n.kind !== "candidate") { // ballot-measure committee: an outlined diamond
+        ctx.beginPath(); ctx.moveTo(px(n), py(n) - r); ctx.lineTo(px(n) + r, py(n)); ctx.lineTo(px(n), py(n) + r); ctx.lineTo(px(n) - r, py(n)); ctx.closePath();
+        ctx.lineWidth = 2; ctx.strokeStyle = COL.camp; ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(px(n), py(n), r, 0, 7);
+        if (n.won) { ctx.fillStyle = COL.camp; ctx.fill(); } else { ctx.lineWidth = 2; ctx.strokeStyle = COL.camp; ctx.stroke(); }
+      }
+    });
+    ctx.globalAlpha = 1;
+    ctx.font = "600 12px system-ui, sans-serif"; ctx.textBaseline = "middle";
+    // labels: try right, left, above, below; skip a spot that overlaps a placed label or a campaign
+    const boxes = camps.map(i => { const r = rCamp(i) + 2; return [px(N[i]) - r, py(N[i]) - r, px(N[i]) + r, py(N[i]) + r]; });
+    const hit = (b, list) => list.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+    const placed = [];
+    [...camps].sort((a, b) => N[b].donors - N[a].donors).forEach(i => {
+      const n = N[i]; if (F && !F.has(i)) return;
+      const x = px(n), y = py(n), r = rCamp(i);
+      const label = n.label.length > 26 ? n.label.slice(0, 25) + "…" : n.label;
+      const w = ctx.measureText(label).width, h = 14;
+      const spots = [[x + r + 4, y, "left"], [x - r - 4, y, "right"], [x, y - r - 10, "center"], [x, y + r + 10, "center"]];
+      for (const [tx, ty, al] of spots) {
+        const x0 = al === "left" ? tx : al === "right" ? tx - w : tx - w / 2, b = [x0 - 1, ty - h / 2, x0 + w + 1, ty + h / 2];
+        if (x0 < 2 || x0 + w > W - 2 || hit(b, placed) || hit(b, boxes.filter((_, k) => camps[k] !== i))) continue;
+        placed.push(b); ctx.textAlign = al;
+        ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.strokeText(label, tx, ty);
+        ctx.fillStyle = COL.camp; ctx.fillText(label, tx, ty); return;
+      }
+    });
+  }
+  function nearest(mx, my) {
+    let best = -1, bd = 1e9;
+    camps.forEach(i => { const d = Math.hypot(px(N[i]) - mx, py(N[i]) - my) - rCamp(i); if (d < bd) { bd = d; best = i; } });
+    if (bd <= 8) return best; // campaign hit target: the circle plus 8px
+    N.forEach((n, i) => { if (n.t !== "d") return; const d = Math.hypot(px(n) - mx, py(n) - my); if (d < bd) { bd = d; best = i; } });
+    return bd <= 8 ? best : -1;
+  }
+  const money = v => "$" + Math.round(v).toLocaleString();
+  function showTip(i, mx, my) {
+    if (i < 0) { tip.style.display = "none"; return; }
+    const n = N[i];
+    if (n.t === "c") {
+      const shared = adj[i].filter(j => N[j].n >= 2).length;
+      tip.innerHTML = `<b>${n.label}</b>${n.kind === "candidate" ? (n.contest === "mayor" ? "Mayor" : "Council") + (n.won ? ", won" : ", lost") : "Ballot-measure committee"}<br>` +
+        `${n.donors.toLocaleString()} donors, ${money(n.dollars)}<br>${shared.toLocaleString()} also gave to another campaign`;
+    } else {
+      tip.innerHTML = `<b>One donor</b>Gave to ${n.n} campaign${n.n > 1 ? "s" : ""} this year<br>` +
+        (n.ret ? `First gave to a city campaign in ${n.first}` : "First gift to a city campaign");
+    }
+    tip.style.display = "block";
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    tip.style.left = Math.min(Math.max(mx + 12, 0), W - tw) + "px";
+    tip.style.top = (my + 14 + th > H ? my - th - 10 : my + 14) + "px";
+  }
+  function pt(ev) { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+  cv.addEventListener("mousemove", ev => { const [x, y] = pt(ev); const i = nearest(x, y); if (i !== hov) { hov = i; draw(); } showTip(i, x, y); });
+  cv.addEventListener("mouseleave", () => { hov = -1; draw(); showTip(-1); });
+  cv.addEventListener("click", ev => { const [x, y] = pt(ev); const i = nearest(x, y);
+    sel = (i >= 0 && N[i].t === "c" && sel !== i) ? i : -1; draw(); showTip(i, x, y); });
+  document.getElementById("reset").addEventListener("click", () => { sel = -1; hov = -1; draw(); showTip(-1); });
+  const tb = document.getElementById("tableBtn"), tw = document.getElementById("tableWrap");
+  tb.addEventListener("click", () => {
+    const open = tw.hidden; tw.hidden = !open; tb.setAttribute("aria-expanded", String(open));
+    tb.textContent = open ? "Hide table" : "Show table";
+    if (open && !tw.innerHTML) {
+      const rows = camps.map(i => N[i]).sort((a, b) => b.donors - a.donors).map(n => {
+        const i = N.indexOf(n), shared = adj[i].filter(j => N[j].n >= 2).length, ret = adj[i].filter(j => N[j].ret).length;
+        return `<tr><td>${n.label}</td><td>${n.kind === "candidate" ? (n.contest === "mayor" ? "Mayor" : "Council") + (n.won ? ", won" : ", lost") : "Issue"}</td>` +
+          `<td class="n">${n.donors.toLocaleString()}</td><td class="n">${money(n.dollars)}</td><td class="n">${shared.toLocaleString()}</td><td class="n">${ret.toLocaleString()}</td></tr>`;
+      }).join("");
+      tw.innerHTML = `<table><thead><tr><th>Campaign</th><th>Race</th><th class="n">Donors</th><th class="n">Itemized gifts</th>` +
+        `<th class="n">Also gave elsewhere</th><th class="n">Gave before</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+    postHeight();
+  });
+  function postHeight() { // lets a parent page size the iframe to fit
+    try { parent.postMessage({ type: "embed-size", height: document.documentElement.scrollHeight }, "*"); } catch (e) {}
+  }
+  new ResizeObserver(size).observe(stage);
+  size();
+})();
+</script>
+</body>
+</html>
