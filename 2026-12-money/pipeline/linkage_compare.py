@@ -1,7 +1,13 @@
-"""Compare Name Match runs with each other and with the name rules (decision-log.md, D24).
+"""Compare Name Match runs with each other and with the name rules that link donors to voters.
 
-Reads, for each run directory given, the private attribute file retrieval.py wrote for it and
-Name Match's held-out scores; writes aggregate counts only to output/namematch-comparison.csv.
+Name Match (Urban Labs) is a record-linkage tool; pipeline/linkage_prep.py and
+pipeline/linkage_run.sh run it on donor and voter records. This script scores each run.
+
+Reads: data/processed/donor-campaign-edges.csv; for each run directory given, the private
+attribute file retrieval.py wrote for it (data/private/donor-attributes<tag>.csv) and Name
+Match's held-out scores and model settings in that directory.
+Writes: aggregate counts only, to output/namematch-comparison.csv.
+
 Needs pyarrow, so run it with the Name Match Python:
 
   $NM_PYTHON pipeline/linkage_compare.py data/private/namematch data/private/namematch-era
@@ -23,6 +29,7 @@ def held_out(d):
         r = e["record_id_" + k]
         e["dob" + k] = r.map(m.dob).fillna("").astype(str) != ""
         e["st" + k] = r.map(m.address_street_name).fillna("").astype(str) != ""
+    # The match threshold of each of Name Match's models (with and without birth date).
     th = {k: v["match_thresh"] for k, v in yaml.safe_load(open(d / "output/details/model/model.yaml")).items()}
     dob, st = e.dob1 & e.dob2, e.st1 & e.st2
     out = []
@@ -40,8 +47,9 @@ rows = []
 for arg in sys.argv[1:]:
     d = Path(arg); tag = "" if d.name == "namematch" else d.name.replace("namematch", "")
     a = pd.read_csv(f"data/private/donor-attributes{tag}.csv", dtype=str).fillna("")
+    # Flags per donor: linked by Name Match, linked by a rule, and both pointing to one voter.
     a["nm"] = a.match == "namematch"; a["rule"] = a.rule_match != "none"; a["same"] = a.agree_with_rule == "True"
-    # Every key is name-only since D40, so the old split by ZIP is gone (review D15).
+    # Every key is name-only (the public filings have no addresses), so there is no split by ZIP.
     for scope, s in [("2026 donors", a[a.donor_id.isin(Y26)]), ("all donors", a)]:
         for m, v in [("donors", len(s)), ("linked by rules", s.rule.sum()), ("linked after Name Match", (s.match != "none").sum()),
                      ("Name Match links", s.nm.sum()), ("both link", (s.nm & s.rule).sum()), ("both link, same voter", s.same.sum()),

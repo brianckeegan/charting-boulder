@@ -16,16 +16,16 @@ Suzanne Jones,2015,candidate,council,True,P+BB,150
 Tim Plass,2015,candidate,council,False,BB,148
 Bill Rigler,2015,candidate,council,False,BB,136
 Citizens for Development Shall Pay Its Own Way,2015,issue,,False,,115
-Citizens for One Boulder,2015,issue,,False,,139
-Coalition for One Boulder,2015,issue,,False,,107
+Citizens for One Boulder,2015,issue,,True,,139
+Coalition for One Boulder,2015,issue,,True,,107
 Neighborhoods' Right to Vote on Land Use Regulation Changes,2015,issue,,False,,132
-PLAN-Boulder County Issues Committee 2015,2015,issue,,False,,2
-Renew the Climate Action Plan Committee,2015,issue,,False,,8
-Renew the Utility General Fund Occupation Tax Committee,2015,issue,,False,,9
-Yes on 2N: A Fair Deal for Boulder,2015,issue,,False,,12
+PLAN-Boulder County Issues Committee 2015,2015,issue,,True,,2
+Renew the Climate Action Plan Committee,2015,issue,,True,,8
+Renew the Utility General Fund Occupation Tax Committee,2015,issue,,True,,9
+Yes on 2N: A Fair Deal for Boulder,2015,issue,,True,,12
 Boulder Choices for Boulder Homes,2016,issue,,False,,7
-Boulder Voters for Term Limits,2016,issue,,False,,15
-Healthy Boulder Kids,2016,issue,,False,,51
+Boulder Voters for Term Limits,2016,issue,,True,,15
+Healthy Boulder Kids,2016,issue,,True,,51
 Legalize Boulder,2016,issue,,False,,2
 No on 2H: Stop the Beverage and Grocery Tax,2016,issue,,False,,1
 Adam Swetlik,2017,candidate,council,False,,112
@@ -42,14 +42,14 @@ Matt Benjamin,2017,candidate,council,False,,90
 Mirabai Kuk Nagle,2017,candidate,council,True,P,154
 Sam Weaver,2017,candidate,council,True,P,147
 Bill Rigler,2017,candidate,council,False,BB,136
-Community Culture Safety YES,2017,issue,,False,,40
+Community Culture Safety YES,2017,issue,,True,,40
 Empower Our Future,2017,issue,,False,,88
 No on 2L,2017,issue,,False,,23
-PLAN Boulder County Issue Committee,2017,issue,,False,,7
-Shrink Emissions Now,2017,issue,,False,,1
-Sierra Club IPG Issue Committee,2017,issue,,False,,1
-"Healthy Kids, Healthy Boulder",2018,issue,,False,,3
-Hold Polluters Accountable,2018,issue,,False,,2
+PLAN Boulder County Issue Committee,2017,issue,,True,,7
+Shrink Emissions Now,2017,issue,,True,,1
+Sierra Club IPG Issue Committee,2017,issue,,True,,1
+"Healthy Kids, Healthy Boulder",2018,issue,,True,,3
+Hold Polluters Accountable,2018,issue,,True,,2
 Aaron Brockett,2019,candidate,council,True,BP+BB,144
 Adam Swetlik,2019,candidate,council,True,P,146
 Andy Celani,2019,candidate,council,False,,10
@@ -66,16 +66,16 @@ Paul Cure,2019,candidate,council,False,,8
 Rachel Friend,2019,candidate,council,True,BP+BB,157
 Bob Yates,2019,candidate,council,True,BB,239
 Susan Peterson,2019,candidate,council,False,P,153
-Open Space YES! 2019,2019,issue,,False,,77
+Open Space YES! 2019,2019,issue,,True,,77
 PLAN Boulder BMC,2019,issue,,False,,5
 CLOSED Balanced Boulder,2020,issue,,False,,2
 CLOSED Bedrooms Are For People,2020,issue,,False,,271
 CLOSED Citizen's Conditions for Annexation of CU-South,2020,issue,,False,,12
 CLOSED End the Muni - Let Real Carbon Reduction Begin,2020,issue,,False,,71
-Committee for Boulder's Great Green Deal,2020,issue,,False,,107
-No Eviction Without Representation,2020,issue,,False,,174
+Committee for Boulder's Great Green Deal,2020,issue,,True,,107
+No Eviction Without Representation,2020,issue,,True,,174
 No on 2C For Local Power,2020,issue,,False,,76
-Our Mayor-Our Choice,2020,issue,,False,,34
+Our Mayor-Our Choice,2020,issue,,True,,34
 Dan Williams,2021,candidate,council,False,BP+BB,131
 David Takahashi,2021,candidate,council,False,,93
 Jacques Decalo,2021,candidate,council,False,P,19
@@ -88,14 +88,14 @@ Steve Rosenblum,2021,candidate,council,False,P,125
 Tara Winer,2021,candidate,council,True,P,138
 Bedrooms Are For People,2021,issue,,False,,191
 NO on 301: A Wolf in Sheep's Clothing,2021,issue,,False,,6
-NO on Bedroom$,2021,issue,,False,,87
-Protect Our Neighbors,2021,issue,,False,,106
+NO on Bedroom$,2021,issue,,True,,87
+Protect Our Neighbors,2021,issue,,True,,106
 Save CU South,2021,issue,,False,,93
 Sierra Club Indian Peaks BMC,2021,issue,,False,,16
-The Humane Clothing Act Committee,2021,issue,,False,,1
-Boulder Progressives,2022,issue,,False,,24
-No More Delay for Flood Safety,2022,issue,,False,,94
-People for Voter Turnout,2022,issue,,False,,64
+The Humane Clothing Act Committee,2021,issue,,True,,1
+Boulder Progressives,2022,issue,,True,,24
+No More Delay for Flood Safety,2022,issue,,True,,94
+People for Voter Turnout,2022,issue,,True,,64
 Repeal CU South Annexation,2022,issue,,False,,193
 Save Boulder's Wild Spaces,2022,issue,,False,,2
 Save Local Elections,2022,issue,,False,,68
@@ -113,10 +113,10 @@ Taishya Adams,2023,candidate,council,True,BP+BB,167
 Tara Winer,2023,candidate,council,True,P+BB,153
 Terri Brncic,2023,candidate,council,False,P,116
 Waylon Lewis,2023,candidate,council,False,BB,150
-PLAN-Boulder County Ballot Measure Committee,2023,issue,,False,,1
-Safe Zones 4 Kids,2023,issue,,False,,65
+PLAN-Boulder County Ballot Measure Committee,2023,issue,,True,,1
+Safe Zones 4 Kids,2023,issue,,True,,65
 Solutions not Safe Zones,2023,issue,,False,,38
-Yes on 2A,2023,issue,,False,,38
+Yes on 2A,2023,issue,,True,,38
 Airport Neighborhood Campaign,2024,issue,,False,,4
 Save Boulder Airport,2024,issue,,False,,121
 Aaron Stone,2025,candidate,council,False,,113
@@ -150,6 +150,6 @@ Ryan Schuchard,2026,candidate,council,True,P+BP,161
 Sam Fuqua,2026,candidate,council,True,BP,158
 Taishya Adams,2026,candidate,mayor,False,P,178
 Tara Winer,2026,candidate,council,True,P,145
-Boulder Firefighters for a Stronger Boulder,2026,issue,,False,,1
-No on 2K - Demand Fiscal Responsibility,2026,issue,,False,,41
+Boulder Firefighters for a Stronger Boulder,2026,issue,,True,,1
+No on 2K - Demand Fiscal Responsibility,2026,issue,,True,,41
 Vacancy to Vitality,2026,issue,,False,,2

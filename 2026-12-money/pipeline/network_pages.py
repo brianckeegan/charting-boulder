@@ -1,10 +1,15 @@
 """What the two interactive network pages show, from their public node tables, and how stable
-the campaign map's baked layouts are across its threshold menu (decision-log.md, D12 to D14,
-D16, D19, D21, D25, and D26). Reads output/ only; the pages themselves are built by
-network_embed.py and projection_embed.py, which bake layouts in Node and are not run here.
-The pages are Figures 5 and 6 of the column (iframes, not Datawrapper charts); their
-snapshots, output/fig5-donor-network-2026.png and output/fig6-campaign-network.png, come from
-pipeline/embed_snapshot.js. The layout-stability chart is exploratory.
+the campaign map's baked layouts are across its threshold menu.
+
+Reads: output/datawrapper/network-2026-nodes.csv and campaign-network-nodes.csv (written by
+network_embed.py and projection_embed.py) and output/campaign-network-layout-stability.csv.
+Writes: the exploratory chart output/fig-layout-stability.png and its Datawrapper table. The
+other sections only print counts.
+
+The pages themselves are built by network_embed.py and projection_embed.py, which bake layouts
+in Node and are not run here. The pages are Figures 5 and 6 of the column (iframes, not
+Datawrapper charts); their snapshots, output/fig5-donor-network-2026.png and
+output/fig6-campaign-network.png, come from pipeline/embed_snapshot.js.
 
 Run from the folder: python pipeline/network_pages.py
 The `# %% [name]` lines mark the sections that money.ipynb shows (pipeline/nb_build.py).
@@ -15,15 +20,16 @@ import pandas as pd
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import sys; sys.path.insert(0, "pipeline")  # the folder's helpers, as a script and in the notebook
-from chartkit import SIDE, LINES, INK, MUTED, datawrapper  # D28
-from chartkit import frame, FILINGS  # the chart's words, on the draft and in Datawrapper (D30)
+from chartkit import SIDE, LINES, INK, MUTED, datawrapper  # shared colors and tables
+from chartkit import frame, FILINGS  # the chart's words, on the draft and in Datawrapper
 
 OUT, DW = Path("output"), Path("output/datawrapper")
 # The public node tables the pages were built from: positions, kind, outcome, endorsing groups.
-# Donor rows carry no name and no voter attribute; those stay out of every public file (D23).
+# Donor rows carry no name and no voter attribute: party, age, and homeowner status appear only
+# on the donor page itself, for donors to campaigns with 10 or more donors, never in a table.
 donor_map = pd.read_csv(DW / "network-2026-nodes.csv")
 camp_map = pd.read_csv(DW / "campaign-network-nodes.csv")
-# Endorsing-group codes (D26): P = PLAN-Boulder County, BP = Boulder Progressives,
+# Endorsing-group codes: P = PLAN-Boulder County, BP = Boulder Progressives,
 # BB = Better Boulder; "+" joins overlaps; blank = none of the three.
 NAMES = {"P": "PLAN-Boulder", "BP": "Boulder Progressives", "BB": "Better Boulder",
          "P+BP": "PLAN-Boulder and Boulder Progressives", "P+BB": "PLAN-Boulder and Better Boulder",
@@ -46,7 +52,8 @@ print(pd.crosstab(cc.year, cc.side.map(NAMES)).to_string())
 # The campaign map's threshold menu (1, 5, 10, 20 shared donors) shows four networks. Baked
 # independently, each layout lands somewhere new (a root-mean-square displacement, or RMS, near
 # 1 after Procrustes alignment, in units of the layout's spread). Anchored to the threshold-1
-# union layout, they move about a seventh as much (D21). Fidelity is the Spearman correlation of
+# union layout, they move less, so a campaign stays near where a reader last saw it. Fidelity is
+# the Spearman correlation of
 # screen distance with network distance; anchoring costs a little of it.
 S = pd.read_csv(OUT / "campaign-network-layout-stability.csv")
 print(S.to_string(index=False))
@@ -63,7 +70,7 @@ datawrapper(sw, "fig-layout-stability", **STAB)
 
 # Draft chart: two panels, displacement and fidelity, independent against anchored.
 fig, ax = plt.subplots(1, 2, figsize=(9, 4.4))
-for col, lab, color in [("independent", "Independent", MUTED), ("anchored", "Anchored", LINES[1])]:  # D28
+for col, lab, color in [("independent", "Independent", MUTED), ("anchored", "Anchored", LINES[1])]:  # not side colors
     ax[0].plot(S.threshold, S[f"{col}_rms_vs_union"], marker="o", color=color, lw=2)
     ax[0].text(S.threshold.iloc[-1] + 0.5, S[f"{col}_rms_vs_union"].iloc[-1], lab, fontsize=8, va="center")
     ax[1].plot(S.threshold, S[f"{col}_fidelity"], marker="o", color=color, lw=2)

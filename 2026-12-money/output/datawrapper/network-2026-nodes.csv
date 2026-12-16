@@ -16,8 +16,8 @@ x,y,t,label,kind,contest,won,side,donors,dollars,n,ret,first
 0.0,0.0,c,Sam Fuqua,candidate,council,True,BP,158.0,10146.0,,,
 0.0,0.0,c,Taishya Adams,candidate,mayor,False,P,178.0,11067.0,,,
 0.0,0.0,c,Tara Winer,candidate,council,True,P,145.0,12555.0,,,
-0.0,0.0,c,Boulder Firefighters for a Stronger Boulder,issue,,False,,1.0,5.0,,,
-0.0,0.0,c,No on 2K - Demand Fiscal Responsibility,issue,,False,,41.0,27133.0,,,
+0.0,0.0,c,Boulder Firefighters for a Stronger Boulder,issue,,True,,1.0,5.0,,,
+0.0,0.0,c,No on 2K - Demand Fiscal Responsibility,issue,,True,,41.0,27133.0,,,
 0.0,0.0,c,Vacancy to Vitality,issue,,False,,2.0,394.0,,,
 0.0,0.0,d,,,,,P,,,1.0,False,2026.0
 0.0,0.0,d,,,,,P+BP,,,1.0,True,2023.0

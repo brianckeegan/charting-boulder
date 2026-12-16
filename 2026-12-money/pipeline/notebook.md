@@ -56,8 +56,8 @@ The same words go on the matplotlib draft and, through `datawrapper()` in
 
 - *Retrieval and cleaning.* The filings come only from
   [BoulderPublicData/Campaign-Finance](https://github.com/BoulderPublicData/Campaign-Finance),
-  which pulls the city's exports, repairs them, and resolves amendments (decision-log.md, D39,
-  D40). `pipeline/retrieval.py` reads its tables at a pinned commit and writes the anonymized
+  which pulls the city's exports, repairs them, and resolves amendments, so the series reads
+  one public, checked copy. `pipeline/retrieval.py` reads its tables at a pinned commit and writes the anonymized
   tables in `data/processed/`. It runs as a script. The repairs are listed below and in
   `data/processed/source-repairs.csv`.
 - *Linking donors to voter and property records.* That step reads the county's voter file and
@@ -72,7 +72,7 @@ The same words go on the matplotlib draft and, through `datawrapper()` in
 
 | Data | Source | In this folder |
 |---|---|---|
-| Contributions and expenditures of every City of Boulder candidate, slate, issue, and independent-expenditure committee, 2015–2026 | The city's [campaign-finance app](https://webapps.bouldercolorado.gov/election/), cleaned and published by [BoulderPublicData/Campaign-Finance](https://github.com/BoulderPublicData/Campaign-Finance) (commit `88f9ce7`, fetched Dec. 16, 2026; D40, D43) | `data/processed/ledger-daily.csv` (by committee and day), `data/processed/donor-campaign-edges.csv` (pseudonymous donors) |
+| Contributions and expenditures of every City of Boulder candidate, slate, issue, and independent-expenditure committee, 2015–2026 | The city's [campaign-finance app](https://webapps.bouldercolorado.gov/election/), cleaned and published by [BoulderPublicData/Campaign-Finance](https://github.com/BoulderPublicData/Campaign-Finance) (commit `88f9ce7`, fetched Dec. 16, 2026) | `data/processed/ledger-daily.csv` (by committee and day), `data/processed/donor-campaign-edges.csv` (pseudonymous donors) |
 | Candidates, results, and votes | Boulder County Statements of Votes | `data/processed/campaigns.csv` |
 | Endorsement slates of PLAN-Boulder County, Better Boulder, Boulder Progressives, and other groups | The groups' published slates, captured from their sites and the Wayback Machine; PLAN-Boulder's 2026 picks from its own pages | `data/processed/group-slates.csv`, `data/lookups/` |
 | Names on candidates' endorsement pages | The candidates' own sites | `data/processed/endorser-campaign-edges.csv` (people pseudonymous) |
@@ -81,10 +81,10 @@ On the charts, the first source is named "City of Boulder campaign-finance filin
 time, and the slates "endorsing groups' published slates."
 
 **Donors are never named.** Each donor is a pseudonymous ID (`d` and 12 hex digits), a keyed
-hash of the cleaned key whose secret stays in the ignored `data/private/` (D42). Without that
+hash of the cleaned key whose secret stays in the ignored `data/private/`. Without that
 secret, the public filings cannot regenerate the IDs; a fresh clone makes its own secret and
 gets different IDs but the same results. A donor key is the cleaned first and
-last name alone, in every year: the city's exports have no addresses (D40). Campaigns, committees, candidates, and groups keep
+last name alone, in every year: the city's exports have no addresses. Campaigns, committees, candidates, and groups keep
 their names: they are public actors on public filings.
 
 {{cell}}
@@ -106,7 +106,7 @@ the city's own export is the example.
   current version only. A total read in November can differ from one read in December. The
   files here were fetched by BoulderPublicData on Dec. 16, 2026, when 15 of 19 candidate
   committees had filed the final post-election report, and every number below should be read as
-  of that fetch (D43).
+  of that fetch.
 
 The repairs the retrieval script made, by file and year:
 
@@ -149,7 +149,7 @@ independent-expenditure committees. Sum raised and spent by year and kind.
 **Left out of the chart: the 2016 sugary-drink tax.** 2016 had no council race, but the fight
 over Ballot Issue 2H, the city's sugary-drink tax, raised \$2.19 million, more than ten times
 any other year's issue money. Drawn with it, every other bar is too short to read, so the chart
-and its table leave out the two 2H committees, and the chart's note gives their total (D43).
+and its table leave out the two 2H committees, and the chart's note gives their total.
 `output/totals-by-year-kind.csv` keeps them. The committee against the tax, "No on 2H: Stop the
 Beverage and Grocery Tax," raised \$1.15 million, 93% of it from the American Beverage
 Association, based in Washington, D.C.; the committee for it, Healthy Boulder Kids, raised \$1.04
@@ -168,7 +168,7 @@ money, so the count is the context for Figure 1.
 **Data and method.** Every candidate for council and mayor in each election's Statement of
 Votes, from BoulderPublicData/Election-Results (`retrieval.py` writes
 `candidates-on-ballot.csv`). This counts candidates on the ballot, whether or not they filed a
-campaign committee, so it can exceed the committee count in `campaigns.csv` (D44).
+campaign committee, so it can exceed the committee count in `campaigns.csv`.
 
 {{code pipeline/ledger_analysis.py#candidates-per-cycle}}
 
@@ -198,7 +198,7 @@ curve and counted separately. Read the chart from left (early) to right (electio
 several curves rose above 100%. Candidate committees in 2015 to 2021 refunded \$2,353 to
 \$10,994 a year, most of it after election day in 2015 to 2019; the refunds lowered the net total below what had come in before the
 vote, so the money raised by election day came to more than 100% of it. The refunds are in
-`candidate_refunds_by_year` in `output/ledger-pinned.json` (decision-log.md, D32).
+`candidate_refunds_by_year` in `output/ledger-pinned.json`.
 
 ### Figure 2. Candidates raised their money later in 2026 than in any council year after 2015
 
@@ -274,7 +274,7 @@ The 2026 mayoral challenger took none.
 
 **Method.** Each candidate committee's campaign spending over its votes in the Statement of
 Votes, as BoulderPublicData/Election-Results publishes it. Spending is Section 2's: loan
-repayments, refunds, transfers, and donations are not campaign spending and are left out (D42). A mayoral candidate's votes are the final
+repayments, refunds, transfers, and donations are not campaign spending and are left out. A mayoral candidate's votes are the final
 round, or the first round for a candidate eliminated earlier.
 
 {{code pipeline/ledger_analysis.py#dollars-per-vote}}
@@ -312,7 +312,7 @@ mostly from organizations, and 5 in 2018.
 This count is of donors to candidate and ballot-measure committees, the network's edge list.
 Figure 11 counts 1,763 2026 donors, 14 more: people who gave only to slate or
 independent-expenditure committees. Every donor counted here is also counted there
-(`output/donor-count-reconciliation.csv`, D42).
+(`output/donor-count-reconciliation.csv`).
 
 **Limits.** A donor key can merge namesakes or split one person (Section 4's name-key check). All
 pinned numbers are in `output/ledger-pinned.json`.
@@ -334,11 +334,12 @@ number of expenditures and their dollars.
 in order, so an entry with several purposes counts under the first that matches. A first rule
 sets apart money that leaves a committee without buying anything for the campaign: loan
 repayments, refunds to donors, transfers, and donations of leftover money. It is not counted as
-spending anywhere below (decision log, D36). Advertising has five categories: newspaper ads;
+spending anywhere below, since a repaid loan or a refund buys nothing for the campaign.
+Advertising has five categories: newspaper ads;
 digital ads and websites; TV, radio, and outdoor ads; ads placed through an agency, whose medium
 the filing does not say; and other or unspecified ads. Most ad purposes say only "advertising,"
 so for those the payee decides: an ad paid to a newspaper is a newspaper ad, and one paid to a
-platform such as Facebook or Google is a digital ad (D37). The rules read the payee only when it
+platform such as Facebook or Google is a digital ad. The rules read the payee only when it
 is a business, and no payee is written out. The charts fold the small categories into "Other
 ads" (agencies, TV, radio, outdoor, and unspecified) and "Other" (field work, events, fees, and
 entries the rules cannot place).
@@ -394,7 +395,7 @@ repaid the loan on Dec. 3.
 
 With 15 of 19 final reports filed, 8 of the 12 candidates who took matching funds had spent
 within \$1,000 of what they had. (On the Dec. 3 data, before most final reports, most had
-reported spending less; the gap was reports not yet filed, D43.) Four are further off: Jamillah
+reported spending less; the gap was reports not yet filed.) Four are further off: Jamillah
 Richmond (\$11,632 of \$15,710), Sam Fuqua (\$18,416 of \$20,767), Benita Duran (\$18,628 of
 \$20,165), and Rachel Rose Isaacson (\$13,721 of \$15,068). For Fuqua and Isaacson, nearly all
 of the gap is money given away or refunded after the election, which this chart does not count
@@ -410,7 +411,7 @@ mail, and Marquis's spread across mail, digital ads, print, and newspapers.
 (\$10,838), TV, radio, and outdoor ads (\$8,121), and digital ads (\$7,545); \$8,533 has no clear
 purpose. Ballot-measure and issue committees spent \$60,004, about a third of it (\$19,525) on
 consultants, staff, and polling. The 2016 sugary-drink tax committees are left out of the yearly
-totals above, as in Figure 1; they spent \$2.0 million (D43).
+totals above, as in Figure 1; they spent \$2.0 million.
 Independent spending was largest in 2022, when one committee reported \$163,771 for a consulting
 contract that, by its own description, covered advocacy on CU South and three unrelated
 projects, so less than that went to CU South.
@@ -454,7 +455,7 @@ and how many donors crossed?
 
 **Method.** Project, run Leiden, and compute the slate modularity. The slate split is scored
 on the donors with a side, so the best split it is compared with is found by Leiden on those
-same donors (D42). A null tests whether the
+same donors, so like is compared with like. A null tests whether the
 slate split is real: shuffle the A/B labels among the same donors (50 times) and recompute the
 slate modularity, which keeps the network and breaks only the link between donors and sides. The E-I
 index is (links across sides minus links within) over all links: -1 means all links within.
@@ -503,7 +504,7 @@ mostly kept it: 80% of PLAN-side donors and 83% of Better Boulder and Progressiv
 stayed on the same side in the next council election.
 
 **Limits.** A donor is matched across years by cleaned name alone, in every year, because the
-filings have no addresses (decision-log.md, D40). Two people with one name count as one
+filings have no addresses. Two people with one name count as one
 returning donor, and a donor who changed names counts as new, so the shares can err either way.
 
 ## 3.4 Concentration, and which candidates share donors
@@ -580,7 +581,7 @@ committee for 2L).
 This list counts gifts to every city committee, so it has 14 more donors than Figure 8's 1,749:
 people who gave only to slate or independent-expenditure committees
 (`output/donor-count-reconciliation.csv`). A precinct with 1 to 9 placed donors is gray, and
-its count, dollars, and share are blank (D42).
+its count, dollars, and share are blank, so a few donors cannot be singled out.
 
 **What it shows.** Of 1,763 people who gave to a 2026 city campaign, 1,017 (58%) matched one
 voter, and 832 live in City of Boulder precincts; 185 live elsewhere in the county. Most of the
@@ -596,8 +597,8 @@ fair comparison. A donor who moved since registering is placed at the voter-list
 
 # 4. Polarization: more crossers, same split
 
-The column's lead (decision log D22, corrected in D27) is that more donors gave across the two
-slates in 2025 and 2026, while the split itself held. This section is the test.
+The column's lead is that more donors gave across the two slates in 2025 and 2026, while the
+split itself held. This section is the test.
 
 ## 4.1 Slate modularity and two measures of crossing
 
@@ -619,7 +620,7 @@ a first.
 
 ## 4.2 Robustness: could the name-only keys make crossers?
 
-The filings have no addresses, so donors are keyed by name alone in every year (D40). Two
+The filings have no addresses, so donors are keyed by name alone in every year. Two
 people with the same name merge into one donor, and if they gave to opposite slates the merged
 donor looks like a crosser. Before the switch to BoulderPublicData, this folder's own copy of
 the 2015 to 2023 files had ZIP codes, from a private archive. A check then keyed those donors
@@ -651,12 +652,12 @@ print(pd.read_csv("output/name-sharing-bound.csv").to_string(index=False))
 
 **Dead end, kept for the record.** The first version of the lead used the loose share of
 Section 3.1. It rose sharply in years with several candidates endorsed by both sides, which
-inflated it. The strict measure replaced it (decision log D18).
+inflated it. The strict measure replaced it.
 
 ## 4.3 The charts
 
 One draft used to show both measures side by side. It is now two charts, one measure each, so
-each has one y-axis and one Datawrapper table (decision log D30).
+each has one y-axis and one Datawrapper table, as the style guide asks.
 
 ### Figure 3. More donors gave to both slates in 2025 and 2026
 
@@ -698,21 +699,27 @@ the HTML files in a browser to use them.
 
 {{image output/fig6-campaign-network.png}}
 
-**Colors (decision log D26).** The pages color campaigns by which of three groups endorsed them:
+**Colors.** The pages color campaigns by which of three groups endorsed them:
 PLAN-Boulder County (green, `#59a14f`), Boulder Progressives (blue, `#4e79a7`), and Better
 Boulder (orange, `#f28e2b`), from the Tableau 10 palette. A candidate endorsed by two groups is
 drawn as a split node, half in each color; donors take the union of the groups behind the
 candidates they gave to. Allied groups do not color the pages, though they do set the A/B sides
-of Sections 2 and 3. Filled circles won; rings lost; diamonds are ballot-measure committees.
+of Sections 2 and 3. Filled circles won; rings lost; diamonds are ballot-measure committees,
+filled when their side won (support for a measure that passed, or opposition to one that
+failed), from BoulderPublicData's committee crosswalk. On the 2026 donor page, donors are small
+squares, and each line's width grows with the donor's total gift to that campaign.
 
 **Color check.** A network is a chart where any two colors can touch, so the palette was tested
 on all pairs. Green, blue, and orange pass the normal-vision floor. Green and orange are close
 for red-green colorblind readers, and orange is below 3:1 contrast on white. Labels, tooltips,
-and the table view name the groups, so color is never the only cue.
+and the campaign page's table view name the groups, so color is never the only cue. On the
+2026 donor page, hovering or tapping any donor or campaign highlights it and its direct
+connections and dims everything else; the page has no table view.
 
 **Dead ends.** A first version gave each overlap its own color (teal, yellow, and purple); six
 colors cannot all stay distinct in a network, and split nodes replaced them. An earlier version
-used BRL's logo colors with two sides only (D20).
+used BRL's logo colors with two sides only; it could not tell Better Boulder from Boulder
+Progressives.
 
 ## 5.2 How the layouts are made, and how stable they are
 
@@ -722,13 +729,13 @@ pull, nodes repel, and the motion is damped until it settles. Positions are bake
 in Node.js and stored in the page; the page runs the physics only while a reader drags a node.
 
 - *Settle budget.* The first bake stopped after 64 steps for 1,760 nodes, so a drag set the
-  whole layout moving again. The bake now runs up to 3,000 steps (D13).
+  whole layout moving again. The bake now runs up to 3,000 steps, so the page starts at rest.
 - *Anchoring.* The campaign map shows four networks, one per threshold. Baked independently,
   each landed somewhere new, and switching thresholds scrambled the picture. Each threshold is
   now baked from the threshold-1 union layout, with a spring back to each node's union position
-  whose strength fades as the layout cools (D21).
+  whose strength fades as the layout cools.
 - *No overlap.* A pass adapted from Gephi's Noverlap (re-implemented, not copied) moves any node
-  that sits on another, at build time only (D25). In the page, ordinary repulsion keeps nodes
+  that sits on another, at build time only. In the page, ordinary repulsion keeps nodes
   apart while dragging.
 
 ### Exploratory chart: anchoring keeps campaigns in place across the threshold menu
@@ -818,14 +825,12 @@ not on the 2026 ballot come from the city's records, not from the filings.
 - **Sides.** The A/B sides come from endorsement slates. A candidate no group endorsed has no
   side, and neither does a donor who gave only to such candidates or to issue committees.
 - **Endorsement data.** PLAN-Boulder's 2026 picks come from its own pages; Better Boulder made
-  no endorsements in the 2026 data. "Recommend consideration" is not counted as an endorsement
-  (D15).
+  no endorsements in the 2026 data. "Recommend consideration" is not counted as an endorsement.
 - **Amendments.** The numbers are as of BoulderPublicData's Dec. 16, 2026, fetch (commit
   `88f9ce7`). Later filings and amendments can change them; 4 of 19 candidates had not yet
   filed the final report.
 - **Ecological reading.** These are donors, not voters. Part 2 maps votes by precinct and Part 3
   reads ballots; neither is implied by the donor networks.
 
-The decision log (`decision-log.md`) records every choice that changes a result, why it was made,
-and what would reverse it. The numbers in the narrative cells are from BoulderPublicData commit
-`88f9ce7`; when the pinned commit moves, rerun the notebook and check them against the outputs.
+The numbers in the narrative cells are from BoulderPublicData commit `88f9ce7`; when the pinned
+commit moves, rerun the notebook and check them against the outputs.

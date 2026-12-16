@@ -47,7 +47,7 @@
     <b class="lh">Shapes:</b>
     <span><i class="disc" style="background:var(--ink2)"></i>Filled: won</span>
     <span><i class="ring" style="border-color:var(--ink2);border-width:3px"></i>Ring: lost</span>
-    <span><i class="sq"></i>Ballot-issue committee</span>
+    <span><i class="sq"></i>Ballot-issue committee (filled if its side won)</span>
   </div>
   <div class="controls">
     <label>Link campaigns that share at least <select id="thr"></select> donors</label>
@@ -82,11 +82,11 @@ __LAYOUT_JS__
     " of the same people gave to both, in the same year or years apart; thicker lines, more shared donors. " +
     L.length.toLocaleString() + " lines at this threshold."; }
   document.getElementById("method").textContent = "Each circle is one candidate in one year; a candidate who ran twice appears twice. " +
-    "Each diamond is a ballot-issue committee. People are matched across years by name and ZIP code (2015-2023) or by a name unique among earlier donors (2024-2026), and are never named. " +
+    "Each diamond is a ballot-issue committee. People are matched across years by cleaned name alone, because the filings have no addresses, and are never named. " +
     "Colors show which of PLAN-Boulder County, Boulder Progressives and Better Boulder endorsed a candidate that year. Source: City of Boulder campaign-finance filings, via BoulderPublicData; endorsement pages. Chart: Brian Keegan. Layout adapted from Paperraven (BSD 3-Clause).";
   svg.setAttribute("aria-label", "Network of " + N.length + " Boulder city campaigns, 2015 to 2026, linked by shared donors. A table view is available.");
-  // Endorsing groups (D26): code -> [color, name]; the legend lists only codes in the data.
-  // An overlap is drawn split, one hard-edged band per group (D26): an SVG gradient for the
+  // Endorsing groups: code -> [color, name]; the legend lists only codes in the data.
+  // An overlap is drawn split, one hard-edged band per group: an SVG gradient for the
   // node, a CSS gradient for its legend swatch. END rows: code, SVG paint, name, CSS swatch.
   var GROUP = {P: ["#59a14f", "PLAN-Boulder"], BP: ["#4e79a7", "Boulder Progressives"], BB: ["#f28e2b", "Better Boulder"]};
   var defs = el("defs", {}, svg);
@@ -111,7 +111,7 @@ __LAYOUT_JS__
   function toWorld(evt) { var p = svg.createSVGPoint(); p.x = evt.clientX; p.y = evt.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
   var world = el("g", {}, svg), edgeLayer = el("g", {}, world), nodeLayer = el("g", {}, world), labelLayer = el("g", {}, world);
   var maxW = 1, lines = [], SHOW = "all", vis = N.map(function () { return true; });
-  // Drop isolates: hide campaigns with no line at the current threshold (D19).
+  // Drop isolates: hide campaigns with no line at the current threshold.
   function applyShow() {
     vis = N.map(function (n, i) { return SHOW === "all" || adj[i].length > 0; });
     N.forEach(function (n, i) { if (n.el) n.el.style.display = vis[i] ? "" : "none"; });
@@ -122,7 +122,7 @@ __LAYOUT_JS__
     var shown = vis.filter(Boolean).length; setSub();
     document.getElementById("sub").textContent += " Showing " + shown + " of " + N.length + " campaigns.";
   }
-  // Each threshold has its own layout, baked at build time with the same code (D17).
+  // Each threshold has its own layout, baked at build time with the same code.
   function load(t) {
     THR = String(t); var v = D.views[THR];
     L = v.links; N.forEach(function (n, i) { n.x = v.xy[i][0]; n.y = v.xy[i][1]; n.fx = null; n.fy = null; });
@@ -130,14 +130,16 @@ __LAYOUT_JS__
     while (edgeLayer.firstChild) edgeLayer.removeChild(edgeLayer.firstChild);
     maxW = Math.max(1, Math.max.apply(null, L.map(function (e) { return e[2]; }).concat([1])));
     lines = L.map(function () { return el("line", {stroke: "var(--edge)"}, edgeLayer); });
-    N.forEach(function (n, i) { n.ax = D.anchor_xy[i][0]; n.ay = D.anchor_xy[i][1]; });  // the union layout (D21)
+    N.forEach(function (n, i) { n.ax = D.anchor_xy[i][0]; n.ay = D.anchor_xy[i][1]; });  // anchors: the union layout
     sim = makeSim(N, L, R, Object.assign({}, D.layout, {wref: v.wref})); sim.alpha = sim.ALPHA_MIN;
     pinned = false; focus = -1; tip.style.display = "none";
     applyShow();
     if (labels) { redraw(); size(); restyle(); placeLabels(); }
   }
   var shapes = N.slice().sort(function (a, b) { return b.donors - a.donors; }).map(function (n) {
-    var s = n.kind !== "candidate" ? el("path", {fill: "#fff", stroke: "var(--none)"}, nodeLayer)
+    // A ballot-issue committee is a diamond, filled when its side won (support for a measure
+    // that passed, or opposition to one that failed), hollow otherwise.
+    var s = n.kind !== "candidate" ? el("path", {fill: n.won ? "var(--none)" : "#fff", stroke: "var(--none)"}, nodeLayer)
       : el("circle", {fill: n.won ? COL[n.side] : "#fff", stroke: n.won ? "#fff" : COL[n.side]}, nodeLayer);
     s.style.cursor = "grab"; n.el = s; bind(n, s); return s;
   });
@@ -179,7 +181,7 @@ __LAYOUT_JS__
     L.forEach(function (e, k) { var lit = on && on.has(e[0]) && on.has(e[1]) && (focus < 0 || e[0] === focus || e[1] === focus);
       lines[k].setAttribute("stroke", lit ? "var(--hi)" : "var(--edge)"); lines[k].setAttribute("stroke-opacity", on && !lit ? 0.25 : 1); });
   }
-  function race(n) { return n.kind !== "candidate" ? "Ballot-issue committee" : (n.contest === "mayor" ? "Mayor" : n.contest ? "Council" : "Candidate") + (n.won ? ", won" : ", lost"); }
+  function race(n) { return n.kind !== "candidate" ? "Ballot-issue committee" + (n.won ? ", its side won" : "") : (n.contest === "mayor" ? "Mayor" : n.contest ? "Council" : "Candidate") + (n.won ? ", won" : ", lost"); }
   function show(n, evt) {
     tip.textContent = "";
     var b = document.createElement("b"); b.textContent = n.label + ", " + n.year; tip.appendChild(b);

@@ -18,8 +18,8 @@ The post-election finance reports, due 30 days after the election (December 3, 2
 
 | Data | Source | Where |
 |---|---|---|
-| City contributions and expenditures, 2015–2026 | City of Boulder campaign-finance app, cleaned and published by [BoulderPublicData/Campaign-Finance](https://github.com/BoulderPublicData/Campaign-Finance), the only source (D39, D40) | read by `pipeline/finance_source.py` at commit `88f9ce7` (fetched Dec. 16, 2026; D43) into `data/raw/bpd/` (ignored) |
-| Candidate votes | Statements of Votes, cleaned and published by [BoulderPublicData/Election-Results](https://github.com/BoulderPublicData/Election-Results), at a pinned commit (D38) | downloaded by `pipeline/retrieval.py` into `data/raw/bpd/` (ignored) |
+| City contributions and expenditures, 2015–2026 | City of Boulder campaign-finance app, cleaned and published by [BoulderPublicData/Campaign-Finance](https://github.com/BoulderPublicData/Campaign-Finance), the only source, so the series reads one public, checked copy of the filings | read by `pipeline/finance_source.py` at commit `88f9ce7` (fetched Dec. 16, 2026) into `data/raw/bpd/` (ignored) |
+| Candidate votes | Statements of Votes, cleaned and published by [BoulderPublicData/Election-Results](https://github.com/BoulderPublicData/Election-Results), at a pinned commit (`9d459ce`) | downloaded by `pipeline/retrieval.py` into `data/raw/bpd/` (ignored) |
 | Candidate names, outcomes, and slates | The archive's `campaigns/` and `endorsements/`, and `data/lookups/candidates-2026.csv` | read in place |
 
 ## Plan
@@ -27,8 +27,9 @@ The post-election finance reports, due 30 days after the election (December 3, 2
 - **Over time.** Cumulative money raised and spent by days before the election, 2026 against
   2015–2025. Small and large gifts. Matching funds. Dollars per vote.
 - **Between people.** The donor-to-candidate network over time: returning donors, side
-  switches, and polarization in 2026 against earlier cycles. The code comes from
-  `2026-10-donations` (see `decision-log.md`, D2).
+  switches, and polarization in 2026 against earlier cycles. The code comes from the retired
+  `2026-10-donations` folder, so the October column's networks and these are built the same
+  way.
 
 ## Inputs from other folders
 
@@ -42,7 +43,7 @@ with this folder when it moves to the public repository.
 
 ```
 2026-12-money/
-├── pipeline/finance_source.py reads BoulderPublicData's filings at a pinned commit (D39, D40)
+├── pipeline/finance_source.py reads BoulderPublicData's filings at a pinned commit
 ├── pipeline/retrieval.py       from the retired 2026-10-donations; adds 2026 and the daily ledger
 ├── pipeline/analysis.py        from 2026-10-donations: the donor and endorser networks
 ├── pipeline/ledger_analysis.py money over time
@@ -55,11 +56,15 @@ with this folder when it moves to the public repository.
 ├── pipeline/nb_build.py        builds money.ipynb from the outline and the scripts
 ├── pipeline/embed_snapshot.js  static snapshots of the two network pages
 ├── money.ipynb                 the method notebook (see "Methods" below)
-├── data/lookups/               the 2026 candidate lookup
+├── data/lookups/               the 2026 candidate, slate, and measure lookups
 ├── data/raw/                   ignored by git
 ├── data/processed/             pseudonymous derived tables
+├── data/DATA-DICTIONARY.md     every column of every table in data/
+├── embed/                      the two interactive network pages
 └── output/, output/datawrapper/
 ```
+
+`data/`, `embed/`, `pipeline/`, and `output/` each have a `README.md` with one line per file.
 
 ## Methods
 
@@ -67,20 +72,20 @@ with this folder when it moves to the public repository.
 its question, data, method, code, figure, findings, limits, and robustness checks, plus tests
 of Boulder Reporting Lab's post-election money claims (paraphrased, with links). It reads only
 `data/processed/` and needs no private data. Retrieval and cleaning (`retrieval.py`, `expenditures.py`), the
-donor-to-voter linking (D23, D24), and the Node.js layout bakes run as scripts and are not in
-it. To rebuild it after a change to a script:
+donor-to-voter linking (private, because it ties names to voter records), and the Node.js
+layout bakes run as scripts and are not in it. To rebuild it after a change to a script:
 
 ```
 python pipeline/nb_build.py pipeline/notebook.md money.ipynb --execute
 ```
 
-The narrative's numbers are from BoulderPublicData's Dec. 16, 2026, fetch (commit `88f9ce7`,
-D43). When the pin moves, rerun the scripts, rebuild, and check the numbers in the narrative
-cells (D27).
+The narrative's numbers are from BoulderPublicData's Dec. 16, 2026, fetch (commit `88f9ce7`).
+When the pin moves, rerun the scripts, rebuild, and check the numbers in the narrative cells,
+which are written by hand.
 
 ## Charts
 
-The charts that can run in the column, by ID (`STYLE-GUIDE.md`, section 7; D30). Each ID names
+The charts that can run in the column, by ID (`STYLE-GUIDE.md`, section 7). Each ID names
 the draft (`output/<id>.png`), the Datawrapper table (`output/datawrapper/<id>.csv`), the
 chart's words for Datawrapper's fields (`output/datawrapper/<id>.txt`), and the notebook
 heading. Add each chart's Datawrapper link here after the column runs.
@@ -130,5 +135,5 @@ shapes; its donor-to-voter match runs only where the private voter archive is pr
 Retrieval (`retrieval.py`, `expenditures.py`) rebuilds `data/processed/` from
 BoulderPublicData's filings and a private archive of slates, endorsements, and the county voter
 list, which is not published. Donors are pseudonymous IDs throughout: a keyed hash of each
-cleaned name, with the key kept private (D42). The network pages (`network_embed.py`,
+cleaned name, with the key kept private, so the public filings cannot regenerate the IDs. The network pages (`network_embed.py`,
 `projection_embed.py`) bake their layouts with Node.js.

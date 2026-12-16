@@ -1,6 +1,13 @@
-"""Money over time for 2026-12-money: totals, cumulative curves, gift sizes, matching funds, and
-dollars per vote, 2015 to 2026. Reads data/processed/ only; writes output/. No network.
-Column charts: Figure 1 (fig1-raised-by-year) and Figure 2 (fig2-cumulative-share-raised).
+"""Money over time for 2026-12-money: totals, candidates on the ballot, cumulative curves,
+donation sizes, matching funds, dollars per vote, and donors per cycle, 2015 to 2026.
+
+Reads: data/processed/ledger-daily.csv, campaigns.csv, candidates-on-ballot.csv,
+donor-campaign-edges.csv, and expenditures-by-category.csv. No network connection.
+Writes: output/totals-by-year-kind.csv, donation-sizes-by-candidate.csv, dollars-per-vote.csv,
+ledger-pinned.json (every number the column may cite), and the charts with their Datawrapper
+tables: Figures 1 (fig1-raised-by-year), 1b (fig1b-candidates-by-year), 2
+(fig2-cumulative-share-raised), 7 (fig7-maxed-out-vs-small-dollar), and 8
+(fig8-donors-by-total), plus the donation-size-shares table.
 
 Run from the folder: python pipeline/ledger_analysis.py
 The `# %% [name]` lines mark the sections that money.ipynb shows (pipeline/nb_build.py).
@@ -12,9 +19,9 @@ import numpy as np, pandas as pd
 import matplotlib; matplotlib.use("Agg")  # draw to files; the notebook shows the saved PNGs
 import matplotlib.pyplot as plt
 import sys; sys.path.insert(0, "pipeline")  # the folder's helpers, as a script and in the notebook
-from chartkit import SIDE, KIND as KIND_COLOR, LINES, INK, MUTED, GRID, HIGHLIGHT, datawrapper  # D28
-from chartkit import frame, FILINGS  # the chart's words, on the draft and in Datawrapper (D30)
-from chartkit import SUGARY_DRINK_TAX_2016  # left out of the yearly chart (D43)
+from chartkit import SIDE, KIND as KIND_COLOR, LINES, INK, MUTED, GRID, HIGHLIGHT, datawrapper  # shared colors and tables
+from chartkit import frame, FILINGS  # the chart's words, on the draft and in Datawrapper
+from chartkit import SUGARY_DRINK_TAX_2016  # left out of the yearly chart, so the other years can be read
 
 PROC, OUT, DW = Path("data/processed"), Path("output"), Path("output/datawrapper")
 DW.mkdir(parents=True, exist_ok=True)
@@ -48,7 +55,7 @@ T = pd.concat([raised.groupby(["year", "kind"]).dollars.sum().rename("raised"),
                spent.groupby(["year", "kind"]).dollars.sum().rename("spent")], axis=1).fillna(0).reset_index()
 T.to_csv(OUT / "totals-by-year-kind.csv", index=False)  # every committee, the 2016 tax fight included
 pin["raised_by_year_kind"] = {f"{r.year}|{r.kind}": round(r.raised) for r in T.itertuples()}
-# Figure 1 leaves out the two 2016 committees on Ballot Issue 2H (D43): their $2.2 million hid
+# Figure 1 leaves out the two 2016 committees on Ballot Issue 2H: their $2.2 million hid
 # every other year's bars. The note gives their total, so nothing is hidden.
 h2 = raised[raised.campaign_id.isin(SUGARY_DRINK_TAX_2016)]
 assert set(h2.campaign_id) == SUGARY_DRINK_TAX_2016, "a 2H committee is missing from the filings"
@@ -85,7 +92,7 @@ frame(fig, **FIG1); fig.savefig(OUT / "fig1-raised-by-year.png", dpi=200)
 plt.close(fig)
 
 # %% [candidates-per-cycle]
-# Figure 1b: candidates on the ballot in each city election since 2015, by race (D44). The count
+# Figure 1b: candidates on the ballot in each city election since 2015, by race. The count
 # is every name in the Statement of Votes (retrieval.py, candidates-on-ballot.csv), not the
 # committees that filed. Boulder has elected its mayor directly since 2023; before that the
 # council chose the mayor, so earlier years have no mayoral race.
@@ -121,10 +128,11 @@ plt.close(fig)
 # 2. When the money came in. For each council year, the share of candidate committees' money
 # raised at least d days before the election, for d = 0 to 180. The base is the gifts received
 # through election day, counting each gift as it came in; refunds, which committees record as
-# negative gifts, are left out of the curve and reported below (D32). Measured on net money
+# negative gifts, are left out of the curve and reported below. Measured on net money
 # against the whole year's net total, the share passed 100% in 2015 to 2021: refunds of $2,353
 # to $10,994 a year, most of them after election day in 2015 to 2019, shrank the total below
-# what had come in before the vote.
+# what had come in before the vote. Counting each gift as it came in, out of the gifts
+# received by election day, makes every year end at exactly 100%.
 c = raised[(raised.kind == "candidate") & raised.year.isin(COUNCIL_YEARS)].copy()
 grid = np.arange(0, 181)
 cur = {}
@@ -132,6 +140,7 @@ for y, sub in c[c.dollars > 0].groupby("year"):
     by = sub.groupby("days_before").dollars.sum()
     tot = by[by.index >= 0].sum()                           # gifts received through election day
     cur[y] = [by[by.index >= d].sum() / tot for d in grid]  # share received by d days out
+# Refunds by year, split by whether they came before or after election day.
 refunds = c[c.dollars < 0].assign(after=lambda d: d.days_before < 0).groupby(["year", "after"]).dollars.sum().unstack(fill_value=0)
 pin["candidate_refunds_by_year"] = {int(y): {"before_or_on_election_day": round(float(r.get(False, 0))), "after_election_day": round(float(r.get(True, 0)))}
                                     for y, r in refunds.iterrows()}
@@ -202,6 +211,7 @@ datawrapper(share_n.rename_axis("Year").rename(columns=lambda b: f"{b} (% of don
 
 # By candidate: how much of each campaign rested on maxed-out donors ($100) and how much on
 # small-dollar donors (under $50). Shares of donors and of dollars, every council year.
+# One row per candidate and year: donors, dollars, and the maxed-out and small-dollar shares.
 BC = ED.groupby(["year", "campaign_id"]).apply(lambda d: pd.Series({
     "candidate": d.candidate_sov.iloc[0], "contest": d.contest.iloc[0], "elected": d.elected.iloc[0],
     "side": d.slate_side.iloc[0], "donors": len(d), "dollars": d.dollars.sum(),
@@ -216,8 +226,10 @@ pin["donation_sizes_by_candidate_2026"] = {r.candidate: {"donors": int(r.donors)
     "small_dollar_pct": round(r.small_dollar_donors_pct, 1)} for r in BC[BC.year == 2026].itertuples()}
 
 # Figure 7: 2026 candidates on the ballot with 10 or more donors, by their share of maxed-out
-# donors. Committees that match no one on the ballot (D15) are left out.
+# donors. Two 2026 committees whose candidate matches no one on the ballot have no contest
+# and are left out.
 b26 = BC[(BC.year == 2026) & (BC.donors >= 10) & BC.contest.notna()].sort_values("maxed_out_donors_pct")
+# Label each bar with the candidate and the outcome.
 lab = [f"{c} ({'won' if str(e) == 'True' else 'lost'})" for c, e in zip(b26.candidate, b26.elected)]
 FIG7 = dict(title="Some 2026 candidates leaned on maxed-out donors, others on small ones",
             subtitle="Share of each candidate's donors who gave the $100 maximum and who gave under $50, "
@@ -248,7 +260,8 @@ print(M.round(0).to_string())
 # 5. Dollars per vote: each candidate committee's campaign spending over its votes in
 # campaigns.csv (from the Statement of Votes). Only candidates with a vote count are kept.
 # Spending comes from expenditures.py's categories, without "Not campaign spending" (loan
-# repayments, refunds, transfers, donations), the same base as Section 2 (review D7).
+# repayments, refunds, transfers, donations), the same base as Section 2, so a repaid loan
+# or a refund does not count as money spent to win votes.
 cc = camp[(camp.kind == "candidate") & camp.votes.notna()].copy()
 XC = pd.read_csv(PROC / "expenditures-by-category.csv")
 sp = XC[(XC.committee_type == "Official Candidate Committee") & (XC.category != "Not campaign spending")] \
@@ -256,6 +269,7 @@ sp = XC[(XC.committee_type == "Official Candidate Committee") & (XC.category != 
 cc["spent"] = cc.campaign_id.map(sp).fillna(0)
 cc["dollars_per_vote"] = cc.spent / cc.votes.astype(float)
 cc[["year", "candidate_sov", "contest", "votes", "elected", "slate_side", "spent", "dollars_per_vote"]].to_csv(OUT / "dollars-per-vote.csv", index=False)
+# Median dollars per vote by year, with the totals behind it.
 DPV = cc.groupby("year").apply(lambda d: pd.Series({"median_dollars_per_vote": d.dollars_per_vote.median(),
         "total_spent": d.spent.sum(), "total_votes_cast_for_candidates": d.votes.astype(float).sum()}), include_groups=False)
 print(DPV.round(2).to_string())
@@ -270,6 +284,7 @@ E = pd.read_csv(PROC / "donor-campaign-edges.csv")
 pin["donors_by_year"] = {int(k): int(v) for k, v in E.groupby("year").donor_id.nunique().items()}
 print(pin["donors_by_year"])
 DONOR_BANDS = ["$0–24", "$25–49", "$50–100", "$101–250", "Over $250"]
+# Each donor's total for the year across all city campaigns, then banded.
 DT = E[E.dollars > 0].groupby(["year", "donor_id"]).dollars.sum().reset_index()
 DT["band"] = pd.cut(DT.dollars, [0, 25, 50, 100.005, 250.005, float("inf")], right=False, labels=DONOR_BANDS)
 DB = DT.pivot_table(index="year", columns="band", values="donor_id", aggfunc="count", observed=False).fillna(0).astype(int)

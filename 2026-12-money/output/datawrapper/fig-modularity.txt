@@ -1,5 +1,5 @@
 Title: Slates explain most of the donor network's structure
 Subtitle: Modularity of the best split (Leiden) and of the slate split, with a shuffled-label null (left); loose share of donors who gave to both sides or to neither (right); City of Boulder council elections, 2015–2026
 Source: City of Boulder campaign-finance filings, via BoulderPublicData; endorsing groups' published slates
-Notes: The loose share counts a donor whose candidate dollars split within 60/40 between the sides; Figure 3 uses the strict count. Shuffled-label null: mean slate modularity over 50 shuffles of the side labels among the same donors. Sides: PLAN-Boulder County's (A) against Better Boulder and Boulder Progressives' (B), with allied groups aligned year by year (decision-log.md, D15).
+Notes: The loose share counts a donor whose candidate dollars split within 60/40 between the sides; Figure 3 uses the strict count. Shuffled-label null: mean slate modularity over 50 shuffles of the side labels among the same donors. Sides: PLAN-Boulder County's (A) against Better Boulder and Boulder Progressives' (B), with allied groups aligned year by year.
 Credit: Chart: Brian C. Keegan, Ph.D.
