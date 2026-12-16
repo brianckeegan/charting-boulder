@@ -1,0 +1,15 @@
+kind,year,repair,rows
+expenditures,2015,empty last header column dropped,0
+expenditures,2016,empty last header column dropped,0
+expenditures,2017,empty last header column dropped,0
+expenditures,2018,empty last header column dropped,0
+expenditures,2019,empty last header column dropped,0
+expenditures,2020,empty last header column dropped,0
+expenditures,2021,empty last header column dropped,0
+expenditures,2022,empty last header column dropped,0
+expenditures,2023,empty last header column dropped,0
+expenditures,2024,empty last header column dropped,0
+expenditures,2025,empty last header column dropped,0
+contributions,2026,split record joined,8
+expenditures,2026,empty last header column dropped,0
+expenditures,2026,split record joined,22

@@ -1,0 +1,98 @@
+year,campaign_id,candidate,contest,elected,side,donors,dollars,maxed_out_donors_pct,small_dollar_donors_pct,maxed_out_dollars_pct,small_dollar_dollars_pct
+2015,2015|cand|Julianne McCabe,Julianne McCabe,council,False,,1,100.0,100.0,0.0,100.0,0.0
+2015,2015|cand|Bob Yates,Bob Yates,council,True,B,186,16784.2,82.3,7.5,91.2,2.0
+2015,2015|cand|Michael Kruteck,Michael Kruteck,council,False,,64,5835.0,73.4,9.4,80.5,2.3
+2015,2015|cand|Jan Burton,Jan Burton,council,True,B,123,10204.4,63.4,15.4,76.4,4.7
+2015,2015|cand|Donald Cote,Don Cote,council,False,,42,3340.0,57.1,21.4,71.9,7.2
+2015,2015|cand|Tim Plass,Tim Plass,council,False,B,148,10801.0,52.7,22.3,72.2,7.9
+2015,2015|cand|Aaron Brockett,Aaron Brockett,council,True,B,160,10757.1,49.4,31.2,73.4,11.7
+2015,2015|cand|Cynthia Carlisle,Cindy Carlisle,council,False,A,148,10590.3,44.6,27.7,62.3,9.8
+2015,2015|cand|Lisa Morzel,Lisa Morzel,council,True,A,138,9250.0,44.2,26.1,65.9,10.2
+2015,2015|cand|William Rigler,Bill Rigler,council,False,B,136,8897.0,41.9,28.7,64.1,10.6
+2015,2015|cand|Suzanne Jones,Suzanne Jones,council,True,AB,150,9759.5,41.3,32.0,63.5,13.3
+2015,2015|cand|Leonard May,Leonard May,council,False,A,135,8181.8,36.3,32.6,59.9,13.3
+2015,2015|cand|Edward Jabari,Edward Jabari,council,False,,3,160.0,33.3,33.3,62.5,6.2
+2015,2015|cand|Keith Percy,Comrade Keith Percy,council,False,,6,320.2,33.3,66.7,62.5,37.5
+2015,2015|cand|Jyotsna Raj,Jyotsna Raj,council,False,A,151,7821.0,25.2,43.7,48.6,21.0
+2015,2015|cand|Lauren (Cha Cha) Spinrad,Cha Cha Spinrad,council,False,,49,2390.0,22.4,63.3,46.0,33.1
+2017,2017|cand|Jan Burton,Jan Burton,council,False,B,150,12310.7,69.3,14.0,84.5,4.1
+2017,2017|cand|John Gerstle,John Gerstle,council,False,A,120,9883.0,62.5,12.5,75.9,3.9
+2017,2017|cand|Mark McIntyre,Mark McIntyre,council,False,B,118,9300.0,58.5,18.6,74.2,5.4
+2017,2017|cand|Jill Grano,Jill Adler Grano,council,True,B,149,11241.0,57.7,18.8,76.5,6.2
+2017,2017|cand|William Rigler,Bill Rigler,council,False,B,136,10005.0,56.6,22.8,77.0,8.3
+2017,2017|cand|Cynthia Carlisle,Cindy Carlisle,council,False,A,139,9950.0,54.7,24.5,76.4,8.8
+2017,2017|cand|Camilo Casas,Camilo Casas,council,False,,4,250.0,50.0,50.0,80.0,20.0
+2017,2017|cand|Edward R. Byrne,Ed Byrne,council,False,B,166,11523.7,49.4,25.9,71.2,9.3
+2017,2017|cand|Matthew Benjamin,Matt Benjamin,council,False,,90,6155.7,48.9,35.6,71.5,13.0
+2017,2017|cand|Mirabai Nagle,Mirabai Kuk Nagle,council,True,A,154,10175.0,44.2,28.6,66.8,10.8
+2017,2017|cand|Samuel Weaver,Sam Weaver,council,True,A,147,9650.0,42.9,25.2,65.3,9.8
+2017,2017|cand|Maria Young,Mary Dolores Young,council,,A,169,10256.1,35.5,30.8,58.5,12.3
+2017,2017|cand|Adam Swetlik,Adam Swetlik,council,False,,112,5300.2,27.7,58.9,58.5,25.9
+2017,2017|cand|Eric Budd,Eric Budd,council,False,B,233,9341.0,22.7,58.8,56.7,19.8
+2019,2019|cand|J. Tamar Stone,J. Tamar Stone,council,,,5,500.0,100.0,0.0,100.0,0.0
+2019,2019|cand|Robert Yates,Bob Yates,council,True,B,239,20738.8,77.8,8.4,89.7,2.2
+2019,2019|cand|Mark Wallach,Mark Wallach,council,True,A,133,10340.0,63.9,18.0,82.2,6.0
+2019,2019|cand|Benita Duran,Benita Duran,council,False,B,137,10550.0,62.8,18.2,81.5,5.7
+2019,2019|cand|Paul Cure,Paul Cure,council,False,,8,620.0,62.5,12.5,80.6,3.2
+2019,2019|cand|Andrew Celani,Andy Celani,council,False,,10,705.0,60.0,30.0,85.1,7.8
+2019,2019|cand|Mark McIntyre,Mark McIntyre,council,False,B,146,11027.5,58.9,19.2,78.0,6.4
+2019,2019|cand|Aaron Brockett,Aaron Brockett,council,True,B,144,10162.8,50.0,19.4,70.8,6.7
+2019,2019|cand|Rachel Friend,Rachel Friend,council,True,B,157,10733.3,49.0,28.0,71.7,9.6
+2019,2019|cand|Adam Swetlik,Adam Swetlik,council,True,A,146,10006.7,47.3,28.1,69.0,10.1
+2019,2019|cand|Brian Dolan,Brian Dolan,council,False,A,116,7600.0,46.6,31.0,71.1,11.6
+2019,2019|cand|Susan Peterson,Susan Peterson,council,False,A,153,9787.0,45.1,35.3,70.5,13.4
+2019,2019|cand|Gala Orba,Gala Wilhelmina Orba,council,False,,44,2937.2,38.6,34.1,57.9,14.1
+2019,2019|cand|Corina Julca,Corina Julca,council,False,A,136,7905.0,38.2,41.9,65.8,16.8
+2019,2019|cand|Nikki McCord,Nikki McCord,council,False,,142,8680.0,38.0,31.0,62.2,12.4
+2019,2019|cand|Junie Joseph,Junie Joseph,council,True,B,223,10469.2,25.1,54.7,53.5,24.3
+2021,2021|cand|Steven Rosenblum,Steve Rosenblum,council,False,A,125,11574.0,81.6,7.2,88.1,1.9
+2021,2021|cand|Tara Winer,Tara Winer,council,True,A,138,12086.0,76.8,10.1,87.7,2.8
+2021,2021|cand|Mark Wallach,Mark Wallach,council,True,A,127,11019.9,75.6,8.7,87.1,2.7
+2021,2021|cand|Michael Christy,Michael Christy,council,False,A,130,10930.0,73.1,12.3,86.9,3.9
+2021,2021|cand|Daniel Williams,Dan Williams,council,False,B,131,10766.0,71.8,14.5,87.3,4.3
+2021,2021|cand|Matthew Benjamin,Matt Benjamin,council,True,B,124,10165.0,71.0,12.9,86.6,3.6
+2021,2021|cand|David Takahashi,David Takahashi,council,False,B,93,7085.0,60.2,16.1,79.0,4.0
+2021,2021|cand|Lauren Folkerts,Lauren Folkerts,council,True,B,145,10990.0,53.8,16.6,71.0,5.4
+2021,2021|cand|Nicole Speer,Nicole Speer,council,True,B,155,10866.0,52.3,23.2,74.5,6.3
+2021,2021|cand|Jacques Decalo,Jacques Decalo,council,False,A,19,1270.0,42.1,26.3,63.0,11.0
+2023,2023|cand|Terri Brncic,Terri Brncic,council,False,A,116,11210.0,93.1,1.7,96.3,0.4
+2023,2023|cand|Robert Yates,Bob Yates,mayor,,A,410,36959.0,81.7,5.6,90.6,1.6
+2023,2023|cand|Jennifer Robins,Jenny Robins,council,False,A,133,11605.0,80.5,13.5,92.2,3.9
+2023,2023|cand|Christina Marquis,Tina Marquis,council,True,A,124,10885.0,78.2,9.7,89.1,2.6
+2023,2023|cand|Tara Winer,Tara Winer,council,True,AB,153,13320.3,77.1,7.8,88.6,2.1
+2023,2023|cand|Aaron Brockett,Aaron Brockett,mayor,,B,139,11305.0,66.9,11.5,82.3,3.4
+2023,2023|cand|Ryan Schuchard,Ryan Schuchard,council,True,B,147,11205.0,60.5,16.3,79.4,4.7
+2023,2023|cand|Waylon Lewis,Waylon Lewis,council,False,B,150,11305.0,58.7,18.7,77.8,5.6
+2023,2023|cand|Taishya Adams,Taishya Adams,council,True,B,167,11372.7,50.3,28.1,73.9,9.8
+2023,2023|cand|Silas Atkins,Silas Atkins,council,False,B,21,1394.8,47.6,28.6,71.7,10.1
+2023,2023|cand|Nicole Speer,Nicole Speer,mayor,,B,171,11435.1,46.2,32.7,69.1,11.1
+2023,2023|cand|Jacques Decalo,Jacques Decalo,council,False,,98,4965.0,29.6,54.1,58.4,24.0
+2023,2023|cand|Aaron Neyer,Aaron Gabriel Neyer,council,False,B,27,1178.0,14.8,55.6,34.0,32.1
+2023,2023|cand|Paul Tweedlie,Paul Tweedlie,mayor,,,1,41.6,0.0,100.0,0.0,100.0
+2025,2025|cand|Mark Wallach,Mark Wallach,council,True,AB,127,11994.0,90.6,4.7,95.9,1.2
+2025,2025|cand|Matthew Benjamin,Matt Benjamin,council,True,B,128,11900.0,85.9,5.5,92.4,1.5
+2025,2025|cand|Jennifer Robins,Jennifer Robins,council,False,A,131,13870.0,81.7,5.3,77.1,1.3
+2025,2025|cand|Robert Kaplan,Rob Kaplan,council,True,A,132,11894.0,81.1,7.6,90.0,1.9
+2025,2025|cand|Lauren Folkerts,Lauren Folkerts,council,False,B,155,11994.0,62.6,16.8,80.9,5.2
+2025,2025|cand|Nicole Speer,Nicole Speer,council,True,B,157,11894.0,60.5,18.5,79.9,5.6
+2025,2025|cand|Rachel Isaacson,Rachel Rose Isaacson,council,False,B,34,1783.0,35.3,55.9,67.3,24.3
+2025,2025|cand|Robert Smoke,Rob Smoke,council,False,,28,1981.0,32.1,28.6,45.4,9.9
+2025,2025|cand|Aaron Stone,Aaron Stone,council,False,,113,5195.0,19.5,55.8,42.3,29.6
+2025,2025|cand|Maxwell Lord,Maxwell Lord,council,False,B,58,1516.2,12.1,79.3,46.2,36.8
+2026,2026|cand|Jameson Goldstein,Jameson (Jamo) Goldstein,mayor,False,,8,800.0,100.0,0.0,100.0,0.0
+2026,2026|cand|Aquiles La Grave,Aquiles La Grave,mayor,False,A,373,34320.0,86.1,3.8,93.5,0.8
+2026,2026|cand|Ryan Jamieson,Ryan Jamieson,council,False,A,138,12310.0,82.6,8.7,92.6,2.3
+2026,2026|cand|Tara Winer,Tara Winer,council,True,A,145,12555.0,75.2,8.3,86.8,2.4
+2026,2026|cand|Aaron Brockett,Aaron Brockett,mayor,True,B,143,12266.0,74.8,9.1,87.2,2.8
+2026,2026|cand|David Rendleman,David Rendleman,,,,25,2150.0,72.0,0.0,83.7,0.0
+2026,2026|cand|Christina Marquis,Tina Marquis,council,True,AB,141,11944.6,67.4,9.2,79.5,2.8
+2026,2026|cand|Ryan Schuchard,Ryan Schuchard,council,True,AB,161,12541.0,59.0,18.0,75.8,5.7
+2026,2026|cand|Benita Duran,Benita Duran,council,False,,136,9902.5,58.1,26.5,79.8,9.1
+2026,2026|cand|Jill Grano,Jill Adler Grano,council,True,B,159,12362.1,56.0,15.7,72.0,5.2
+2026,2026|cand|Jamillah Richmond,Jamillah Richmond,council,False,B,120,8081.4,47.5,28.3,70.5,9.6
+2026,2026|cand|Samuel Fuqua,Sam Fuqua,council,True,B,158,10146.0,45.6,36.1,71.0,13.8
+2026,2026|cand|Lynn Segal,Lynn Segal,council,False,,7,430.0,42.9,42.9,69.8,12.8
+2026,2026|cand|Taishya Adams,Taishya Adams,mayor,False,A,178,11067.4,40.4,37.6,65.1,13.9
+2026,2026|cand|David Martus,Dave Martus,council,False,A,113,6490.0,36.3,42.5,63.2,18.0
+2026,2026|cand|Rachel Isaacson,Rachel Rose Isaacson,council,False,B,158,7332.1,24.7,61.4,53.2,31.1
+2026,2026|cand|Michael Smith,Michael Smith,,,,6,210.0,16.7,83.3,47.6,52.4

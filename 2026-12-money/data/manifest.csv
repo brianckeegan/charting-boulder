@@ -1,0 +1,5 @@
+kind,url,election_id,fetched_utc,file,bytes,sha256
+contributions,https://webapps.bouldercolorado.gov/election/electionContributions.php,25,2026-12-03T044415Z,contributions-2026-2026-12-03T044415Z.csv.gz,493265,2052c52ce1380eb3c2b8ce63d218062cf4e88797198206a9ee75684001f5a91a
+expenditures,https://webapps.bouldercolorado.gov/election/electionExpenditures.php,25,2026-12-03T044415Z,expenditures-2026-2026-12-03T044415Z.csv.gz,127309,2c64219c6d9a38f7483f1f5283881c665ae6c12d8e49f86e91a385da75a74f1b
+slate-page,https://planboulder.org/2026-city-council-candidate-endorsements,,2026-12-03T055210Z,2026-city-council-candidate-endorsements.html,,146343,c94e88d0402b360c2d1c1c128c813492dda62f71acb6f8d04397eac55b09a69d
+slate-page,https://planboulder.org/2026-ballot-issue-endorsements,,2026-12-03T055210Z,2026-ballot-issue-endorsements.html,,118437,657671ae983ccb78aed2b60a67b814f0380030331fce0fbe3c46baaa30ce29cc

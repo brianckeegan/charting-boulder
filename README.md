@@ -19,3 +19,4 @@ listed.
 | 2026-09-16 | [Boulder’s school closures were decades in the making](https://boulderreportinglab.org/2026/09/16/brian-keegan-boulders-school-closures-were-decades-in-the-making/) | [🗄️](/2026-09-bvsd/bvsd-retrieval.ipynb) · [🗄️](/2026-09-bvsd/bvsd-analysis.ipynb) |
 | 2026-10-05 | [Think you can balance Boulder’s budget? Try closing the city’s $6.3 million gap.](https://boulderreportinglab.org/2026/10/04/think-you-can-balance-boulders-budget-try-closing-the-citys-6-3-million-gap/) | [🗄️](/2026-11-budget-tool)|
 | 2026-10-19 | [We asked Boulder readers how they would close the city’s $6.3M budget gap. Here’s what 216 said.](https://boulderreportinglab.org/2026/10/18/we-asked-boulder-readers-how-they-would-close-the-citys-6-3m-budget-gap-heres-what-216-said/) | [🗄️](/2026-11-budget-tool) |
+| Forthcoming | Part 1 of the 2026 election series: campaign money, 2015–2026 (column not yet published; shared early for production) | [🗄️](/2026-12-money) |
