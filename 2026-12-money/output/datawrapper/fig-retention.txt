@@ -1,0 +1,5 @@
+Title: Returning donors gave about half the money in 2025 and 2026
+Subtitle: Share of each council year's donors who gave in the previous or any earlier council election, and returning donors' share of the dollars, City of Boulder, 2017–2026, %
+Source: City of Boulder campaign-finance filings, via BoulderPublicData
+Notes: Donors are matched across years by cleaned name alone in every year (the filings have no addresses). Two people with one name merge, and one person who files under two spellings splits, so the error can go either way.
+Credit: Chart: Brian C. Keegan, Ph.D.

@@ -1,0 +1,5 @@
+Title: Candidates raised more in 2026 than in any council year since 2015
+Subtitle: Money raised by City of Boulder campaign committees, by kind of committee, 2015–2026, dollars
+Source: City of Boulder campaign-finance filings, via BoulderPublicData
+Notes: Raised means monetary and in-kind gifts; loans and reimbursements are left out. Independent-expenditure committees report spending, not gifts. Not adjusted for inflation. Left out: the two 2016 committees on Ballot Issue 2H, the sugary-drink tax, which raised $2.2 million between them, more than ten times any other year's issue money; 2016 had no council race. Filings as of BoulderPublicData's Dec. 16, 2026, fetch (commit 88f9ce7).
+Credit: Chart: Brian C. Keegan, Ph.D.

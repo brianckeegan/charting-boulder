@@ -90,6 +90,9 @@ contributions_rows*.csv
 # The notebook's tables for Datawrapper: results from reader responses, kept out
 # until a column publishes them (13-umap-map has one row per budget).
 datawrapper/
+# 2026-12-money's Datawrapper tables are aggregate chart data from public filings, published
+# with the folder.
+!2026-12-money/output/datawrapper/
 
 # Newspack Iframe Block archive, built locally from the files in embed/.
 boulder-budget-interactive.zip

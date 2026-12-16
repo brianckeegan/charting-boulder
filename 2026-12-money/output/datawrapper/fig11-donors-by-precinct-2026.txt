@@ -1,0 +1,5 @@
+Title: Boulder Progressives' picks drew 20% to 74% of a precinct's donors
+Subtitle: 2026 donors to City of Boulder campaigns by the precinct where they are registered to vote: number of donors, total given (dollars), and share who gave to a Boulder Progressives pick (%)
+Source: City of Boulder campaign-finance filings, via BoulderPublicData; Boulder County 2026 voter list; endorsing groups' published slates
+Notes: People only. Donors are matched to the voter list by name; a name shared by two or more voters is not placed. 832 of 1,763 donors are placed in a city precinct. A Boulder Progressives pick: its six council candidates, its mayoral candidate, its slate committee, or the committee for 2L, a measure it endorsed. A precinct with 1 to 9 placed donors is gray and its values are blank (31 precincts). This count of donors (1,763) is 14 more than Figure 8's (1,749): it includes people who gave only to slate or independent-expenditure committees.
+Credit: Chart: Brian C. Keegan, Ph.D.

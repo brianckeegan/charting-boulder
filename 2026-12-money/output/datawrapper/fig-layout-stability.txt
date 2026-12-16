@@ -1,0 +1,5 @@
+Title: Anchoring keeps campaigns in place across the threshold menu
+Subtitle: Displacement of each threshold's layout from the union layout (root mean square, left) and fidelity (Spearman correlation, right), campaign network page, 2015–2026
+Source: City of Boulder campaign-finance filings, via BoulderPublicData; layouts from pipeline/projection_embed.py
+Notes: Displacement after Procrustes alignment, in units of the layout's spread. Fidelity: the correlation of screen distance with network distance.
+Credit: Chart: Brian C. Keegan, Ph.D.

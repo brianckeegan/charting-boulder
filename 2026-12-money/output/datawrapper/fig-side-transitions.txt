@@ -1,0 +1,5 @@
+Title: Repeat donors mostly keep their side
+Subtitle: Side of donors who gave in two consecutive council elections, share of each row, City of Boulder, 2015–2026, %
+Source: City of Boulder campaign-finance filings, via BoulderPublicData; endorsing groups' published slates
+Notes: A donor's side is where at least 60% of their candidate dollars went; both means a more even split. Sides: PLAN-Boulder County's (A) against Better Boulder and Boulder Progressives' (B), with allied groups aligned year by year (decision-log.md, D15).
+Credit: Chart: Brian C. Keegan, Ph.D.
