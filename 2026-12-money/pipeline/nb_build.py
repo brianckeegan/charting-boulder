@@ -13,6 +13,9 @@ lines of notebook-only glue (a setup cell, a download). In a script, a section s
 `# %% [section]` and runs to the next `# %%` line or the end of the file; this is the
 Jupytext/VS Code cell marker, so the scripts also run cell by cell in an editor.
 
+Reads the outline and the scripts it names; writes the notebook. With --execute it also runs
+every cell, from the part's folder, and saves the outputs in the notebook.
+
 Run from the part's folder:
 
   python pipeline/nb_build.py pipeline/notebook.md <name>.ipynb            # build
@@ -49,9 +52,15 @@ def script_sections(path):
 
 
 def build(outline, out):
-    cells, md, cache = [], [], {}
+    """Build the notebook from the outline file and write it to `out`; return it.
+
+    Markdown lines collect into one cell until a directive or a `python cell` fence; a
+    directive that names a missing script section stops the build with a message.
+    """
+    cells, md, cache = [], [], {}  # cache: each script's sections, read once
 
     def flush_md():
+        """Close the markdown cell collected so far, if it has any text."""
         text = "\n".join(md).strip("\n")
         if text:
             cells.append(nbf.v4.new_markdown_cell(text))

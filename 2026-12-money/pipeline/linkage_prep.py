@@ -1,11 +1,14 @@
-"""Inputs for linking donors to voter records with Name Match (decision-log.md, D24).
+"""Inputs for linking donors to voter records with Name Match.
 
 Name Match (Urban Labs, https://github.com/urban-labs/namematch, AGPL-3.0) learns a match
 model from records that share a known id. The county's ballot reports give that: the same
 VOTER_ID appears in the 2023, 2024 and 2026 reports, sometimes with a new address or a
 changed name. Donor records have no id; the model links them to voter clusters.
 
-Writes data/private/namematch/ (ignored by git): voters.csv, donors.csv, config.yaml.
+Reads: BoulderPublicData's contributions (pipeline/finance_source.py) and the county's ballot
+reports in the private boulder-voter-data archive (path in BOULDER_VOTER_DATA).
+Writes data/private/namematch/ (ignored by git): donors.csv, voters.csv, voters_masked.csv, and
+config.yaml.
 Voters are kept only when the Soundex code of their last name is one that some donor has,
 which keeps the run small without dropping spelling variants. Voters' birth years stand in for birth dates;
 donors have none.
@@ -20,16 +23,17 @@ from pathlib import Path
 import pandas as pd, jellyfish, yaml
 
 sys.path.insert(0, str(Path(__file__).parent))
-import finance_source  # donor names come from BoulderPublicData/Campaign-Finance (D39, D40)
+import finance_source  # donor names come from BoulderPublicData/Campaign-Finance
 from retrieval_keys import clean_name
 
 ARCH = Path(os.environ.get("BOULDER_VOTER_DATA", "../../boulder-voter-data")).resolve()
 ERA = "--era" in sys.argv
 OUT = Path("data/private/namematch-era" if ERA else "data/private/namematch"); OUT.mkdir(parents=True, exist_ok=True)
+# Upper case, letters, digits, and "#" only, spaces collapsed: Name Match's input form.
 up = lambda s: re.sub(r"\s+", " ", re.sub(r"[^A-Z0-9 #]", " ", (s or "").upper())).strip()
 
 # --- donors: one row per distinct name, with the donor key retrieval.py uses. BoulderPublicData's
-# files have no addresses (D40), so the address fields are blank and Name Match links on names.
+# files have no addresses, so the address fields are blank and Name Match links on names.
 rows = []
 C = finance_source.load("contributions")
 for r in C.itertuples():
@@ -51,6 +55,7 @@ V = []
 ERAS = (["2015-coordinated", "2017-coordinated", "2019-coordinated", "2021-coordinated"] if ERA else [])
 for e in ERAS + ["2023-coordinated", "2024-general", "2026-general"]:
     f = ARCH / "ballot-reports" / f"{e}.txt.gz"
+    # Read the header line whole to tell which separator this report uses.
     pipe = "|" in pd.read_csv(f, nrows=0, sep="\t", encoding="latin-1").columns[0]
     b = pd.read_csv(f, sep="|" if pipe else ",", dtype=str, encoding="latin-1", quoting=3 if pipe else 0,
                     usecols=["VOTER_ID", "FIRST_NAME", "MIDDLE_NAME", "LAST_NAME", "RES_ADDRESS", "RES_CITY", "RES_ZIP", "YOB"]).fillna("")
@@ -62,14 +67,14 @@ V = V[V.last_name.map(lambda s: bool(s) and jellyfish.soundex(s) in codes)]
 V = V.assign(street=V.RES_ADDRESS.map(up), city=V.RES_CITY.map(up), zip=V.RES_ZIP.str[:5])
 # Name Match requires a date of birth and blocks on it. Voters have only a birth year: it is
 # passed as a year-only date (January 1) and as an age; donors have neither, so every
-# donor-voter pair goes to Name Match's missing-birth-date model (D24).
+# donor-voter pair goes to Name Match's missing-birth-date model.
 yob = pd.to_numeric(V.YOB, errors="coerce")
 V["dob"] = [f"{int(y)}-01-01" if pd.notna(y) else "" for y in yob]
 V["age"] = [str(2026 - int(y)) if pd.notna(y) else "" for y in yob]
 V = V.drop_duplicates(["VOTER_ID", "first_name", "last_name", "street", "city", "zip"]).reset_index(drop=True)
 V.insert(0, "voter_rec_id", [f"v{i:07d}" for i in range(len(V))])
 V[["voter_rec_id", "VOTER_ID", "first_name", "last_name", "dob", "age", "street", "city", "zip", "vintage"]].to_csv(OUT / "voters.csv", index=False)
-# Donor-like training records (D24, second run). The first run linked no donor: Name Match
+# Donor-like training records (added for the second run). The first run linked no donor: Name Match
 # learns only from records that share an id, and every voter record has a birth year and,
 # nearly always, an address, while no donor has a birth date and 2024-2026 donors have no
 # address. Copies of a sample of voter records with those fields blanked carry the voter id,
@@ -83,6 +88,8 @@ M["voter_rec_id"] = ["m" + r[1:] for r in M.voter_rec_id]
 M[["voter_rec_id", "VOTER_ID", "first_name", "last_name", "dob", "age", "street", "city", "zip"]].to_csv(OUT / "voters_masked.csv", index=False)
 print("donor records", len(D), "voter records", len(V), "distinct voters", V.VOTER_ID.nunique(), "masked copies", len(M))
 
+# Name Match's settings: the three input files, the fields it compares and how, and VOTER_ID
+# as the shared id it learns from.
 cfg = {
     "data_files": {
         "donors": {"filepath": str((OUT / "donors.csv").resolve()), "record_id_col": "donor_rec_id", "delim": ",",

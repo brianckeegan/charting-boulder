@@ -7,9 +7,9 @@
 <!-- Layout and drag adapted from Paperraven (https://github.com/aaronclauset/paperraven),
      Copyright (c) 2026, Aaron Clauset, BSD 3-Clause License. -->
 <style>
-  /* Endorsement colors from Tableau 10 (D26): PLAN-Boulder green, Boulder Progressives blue,
+  /* Endorsement colors from Tableau 10: PLAN-Boulder green, Boulder Progressives blue,
      Better Boulder orange; an overlap is split between its groups' colors. Other modes keep
-     BRL's colors (D20). */
+     BRL's logo colors, with the lime and gray darkened for contrast. */
   :root { --surface: #ffffff; --ink: #191919; --ink2: #666666; --line: #d6d6d6;
           --edge: rgba(25, 25, 25, 0.08); --hi: rgba(25, 25, 25, 0.45);
           --none: #bab0ac; --measure: #4d4f51;
@@ -23,9 +23,10 @@
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
   .legend .lh { font-weight: 600; flex-basis: 100%; font-size: 12px; color: var(--ink2); margin-bottom: -2px; }
   .legend + .legend { margin-top: 6px; }
-  .sw { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .sw { width: 9px; height: 9px; border-radius: 1px; display: inline-block; }  /* donors are squares */
   .ring { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--camp); box-sizing: border-box; }
   .disc { width: 12px; height: 12px; border-radius: 50%; background: var(--camp); }
+  .ln { width: 22px; display: inline-block; background: var(--ink2); }  /* line-width key */
   .sq { width: 11px; height: 11px; border: 2px solid var(--measure); box-sizing: border-box; transform: rotate(45deg); }
   .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 12px; font-size: 13px; }
   .hint { color: var(--ink2); }
@@ -38,9 +39,6 @@
          padding: 6px 8px; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,.12); max-width: 240px; display: none; }
   .tip b { display: block; }
   .src { color: var(--ink2); font-size: 12px; margin-top: 20px; }
-  table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 12px; }
-  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #e6e6e6; }
-  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -48,7 +46,7 @@
   <h1>Who gave to whom in Boulder's __YEAR__ city election</h1>
   <p class="sub" id="sub"></p>
   <div class="legend" aria-label="Legend for donors">
-    <b class="lh">Donors (small dots):</b>
+    <b class="lh">Donors (small squares):</b>
     <span id="legDonor" style="display:contents"></span>
   </div>
   <div class="legend" aria-label="Legend for campaigns">
@@ -57,20 +55,24 @@
     <b class="lh">Campaign shapes:</b>
     <span><i class="disc" style="background:var(--ink2)"></i>Filled: won</span>
     <span><i class="ring" style="border-color:var(--ink2);border-width:3px"></i>Ring: lost</span>
-    <span><i class="sq"></i>Ballot-measure committee</span>
+    <span><i class="sq"></i>Ballot-measure committee (filled if its side won)</span>
+  </div>
+  <div class="legend" aria-label="Legend for lines">
+    <b class="lh">Lines: a donor's gifts to a campaign this year (wider means more):</b>
+    <span><i class="ln" style="height:1px"></i>$10</span>
+    <span><i class="ln" style="height:2px"></i>$100</span>
+    <span><i class="ln" style="height:4px"></i>$1,000 or more</span>
   </div>
   <div class="controls">
     <label>Color donors by <select id="mode"><option value="side">endorsing groups</option><option value="ret">first gift or returning</option><option value="party">party (voter file)</option><option value="age">age (voter file)</option><option value="home">homeowner (assessor)</option></select></label>
     <button id="reset" type="button">Reset view</button>
-    <button id="tableBtn" type="button" aria-expanded="false">Show table</button>
-    <span class="hint">Hover or tap a campaign to see its donors. Drag a dot; scroll to zoom; drag the background to pan.</span>
+    <span class="hint">Hover or tap any donor or campaign to highlight its connections; tap it again or the background to clear. Drag a node; scroll to zoom; drag the background to pan.</span>
   </div>
   <div class="stage" id="stage">
     <svg id="net" role="img"></svg>
     <div class="tip" id="tip" role="status"></div>
   </div>
-  <div id="tableWrap" hidden></div>
-  <p class="src">Each dot is one person who gave to a City of Boulder candidate or ballot-measure committee; each line is a gift.
+  <p class="src">Each small square is one person who gave to a City of Boulder candidate or ballot-measure committee; each line joins a person to a campaign they gave to, wider for more money.
     People are not named. Gifts from organizations, candidates to themselves, loans and anonymous gifts are left out.
     Donors who gave to the same campaigns sit near each other. Source: City of Boulder campaign-finance filings, via BoulderPublicData.
     Party, age and homeownership come from matching donors to the county's 2026 voter records and the assessor's owner records by name; about half of donors match, and donors to campaigns with fewer than 10 donors are not shown.
@@ -93,9 +95,9 @@ __LAYOUT_JS__
   document.getElementById("sub").textContent = donors.length.toLocaleString() + " people, " + camps.length + " campaigns, " +
     L.length.toLocaleString() + " gifts. " + nMulti.toLocaleString() + " people gave to more than one campaign; " +
     nRet.toLocaleString() + " had given in an earlier city election.";
-  svg.setAttribute("aria-label", "Network of " + donors.length + " donors and " + camps.length + " campaigns in the " + D.year + " Boulder city election. A table view is available.");
-  // Endorsing groups (D26): code -> [color, name]. Only codes present in the data are listed.
-  // An overlap is drawn split, one hard-edged band per group (D26): an SVG gradient for the
+  svg.setAttribute("aria-label", "Network of " + donors.length + " donors and " + camps.length + " campaigns in the " + D.year + " Boulder city election.");
+  // Endorsing groups: code -> [color, name]. Only codes present in the data are listed.
+  // An overlap is drawn split, one hard-edged band per group: an SVG gradient for the
   // node, a CSS gradient for its legend swatch. END rows: code, SVG paint, name, CSS swatch.
   var GROUP = {P: ["#59a14f", "PLAN-Boulder"], BP: ["#4e79a7", "Boulder Progressives"], BB: ["#f28e2b", "Better Boulder"]};
   var defs = el("defs", {}, svg);
@@ -126,12 +128,20 @@ __LAYOUT_JS__
   function toWorld(evt) { var p = svg.createSVGPoint(); p.x = evt.clientX; p.y = evt.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
 
   var world = el("g", {}, svg), edgeLayer = el("g", {}, world), nodeLayer = el("g", {}, world), labelLayer = el("g", {}, world);
-  var lines = L.map(function (e) { return el("line", {stroke: "var(--edge)", "stroke-width": 0.7}, edgeLayer); });
+  // A line's width grows with the donor's total gift to that campaign this year (e[2], dollars),
+  // on a square-root scale so a $5,000 gift does not swamp the many $25 to $100 gifts:
+  // about 0.8 at $5, 1.7 at $100, 2.9 at $400, and at most 4.
+  function edgeWidth(dollars) { return Math.min(4, 0.5 + 1.2 * Math.sqrt((dollars || 0) / 100)); }
+  var lines = L.map(function (e) { return el("line", {stroke: "var(--edge)", "stroke-width": edgeWidth(e[2])}, edgeLayer); });
   var shapes = [];
   donors.concat(camps).forEach(function (n) {  // campaigns drawn last, on top
     var s;
-    if (n.t === "d") s = el("circle", {r: R(n), fill: n.ret ? "var(--ret)" : "var(--new)", "fill-opacity": 0.9}, nodeLayer);
-    else if (n.kind !== "candidate") s = el("path", {fill: "#fff", stroke: "var(--measure)", "stroke-width": 2}, nodeLayer);
+    // Donors are squares, so they read apart from candidates (circles) and measure committees
+    // (diamonds). A square's half-side is 0.886 of the circle's radius, so its area is the same.
+    if (n.t === "d") s = el("rect", {fill: n.ret ? "var(--ret)" : "var(--new)", "fill-opacity": 0.9}, nodeLayer);
+    // A measure committee is a diamond, filled when its side won (support for a measure that
+    // passed, or opposition to one that failed), hollow otherwise.
+    else if (n.kind !== "candidate") s = el("path", {fill: n.won ? "var(--measure)" : "#fff", stroke: "var(--measure)", "stroke-width": 2}, nodeLayer);
     else s = el("circle", {r: R(n), fill: n.won ? SIDECOL[n.side || ""] : "#fff", stroke: n.won ? "#fff" : SIDECOL[n.side || ""], "stroke-width": n.won ? 2 : 4}, nodeLayer);  // lost: a double-width ring
     s.style.cursor = "grab"; shapes[n.id] = s; bind(n, s);
   });
@@ -142,6 +152,7 @@ __LAYOUT_JS__
     N.forEach(function (n) {
       var s = shapes[n.id];
       if (s.tagName === "path") { var r = R(n); s.setAttribute("d", "M" + n.x + " " + (n.y - r) + "L" + (n.x + r) + " " + n.y + "L" + n.x + " " + (n.y + r) + "L" + (n.x - r) + " " + n.y + "Z"); }
+      else if (s.tagName === "rect") { var h = 0.886 * R(n); s.setAttribute("x", n.x - h); s.setAttribute("y", n.y - h); s.setAttribute("width", 2 * h); s.setAttribute("height", 2 * h); }
       else { s.setAttribute("cx", n.x); s.setAttribute("cy", n.y); }
     });
     if (labels) camps.forEach(function (n, k) { var t = labels[k]; if (t._dx !== undefined) { t.setAttribute("x", n.x + t._dx); t.setAttribute("y", n.y + t._dy); } });
@@ -163,11 +174,18 @@ __LAYOUT_JS__
     });
   }
   var focus = -1;
+  // Focus on any node (a donor, a candidate, or a committee): it and its direct neighbors stay
+  // at full strength, with the lines that join them darkened; everything else fades far back.
+  // i = -1 clears the focus.
   function setFocus(i) {
     focus = i; var on = i < 0 ? null : new Set([i].concat(adj[i]));
-    N.forEach(function (n) { shapes[n.id].style.opacity = !on || on.has(n.id) ? 1 : (n.t === "c" ? 0.35 : 0.12); });
-    L.forEach(function (e, k) { var lit = on && on.has(e[0]) && on.has(e[1]); lines[k].setAttribute("stroke", lit ? "var(--hi)" : "var(--edge)"); lines[k].setAttribute("stroke-opacity", on && !lit ? 0.3 : 1); });
-    camps.forEach(function (n, k) { labels[k].style.opacity = !on || on.has(n.id) ? 1 : 0.15; });
+    N.forEach(function (n) { shapes[n.id].style.opacity = !on || on.has(n.id) ? 1 : 0.08; });
+    L.forEach(function (e, k) {
+      var lit = on && (e[0] === i || e[1] === i);  // only the focused node's own lines
+      lines[k].setAttribute("stroke", lit ? "var(--hi)" : "var(--edge)");
+      lines[k].setAttribute("stroke-opacity", on && !lit ? 0.15 : 1);
+    });
+    camps.forEach(function (n, k) { labels[k].style.opacity = !on || on.has(n.id) ? 1 : 0.1; });
   }
   function donorSide(c) { return c ? "Gave to candidates endorsed by " + SIDENAME[c] : "Gave to no candidate endorsed by the three groups"; }
   var money = function (v) { return "$" + Math.round(v).toLocaleString(); };
@@ -176,7 +194,7 @@ __LAYOUT_JS__
       var shared = adj[n.id].filter(function (j) { return N[j].n >= 2; }).length;
       tip.innerHTML = "";
       var b = document.createElement("b"); b.textContent = n.label; tip.appendChild(b);
-      tip.appendChild(document.createTextNode((n.kind === "candidate" ? (n.contest === "mayor" ? "Mayor" : "Council") + (n.won ? ", won" : ", lost") : "Ballot-measure committee")));
+      tip.appendChild(document.createTextNode((n.kind === "candidate" ? (n.contest === "mayor" ? "Mayor" : "Council") + (n.won ? ", won" : ", lost") : "Ballot-measure committee" + (n.won ? ", its side won" : ""))));
       if (n.kind === "candidate") { tip.appendChild(document.createElement("br")); tip.appendChild(document.createTextNode(n.side ? "Endorsed by " + SIDENAME[n.side] : "Not endorsed by PLAN-Boulder, Boulder Progressives or Better Boulder")); }
       tip.appendChild(document.createElement("br"));
       tip.appendChild(document.createTextNode(n.donors.toLocaleString() + " donors, " + money(n.dollars)));
@@ -195,9 +213,10 @@ __LAYOUT_JS__
   function frame() { var moved = sim.tick(); redraw(); if (sim.alpha > sim.ALPHA_MIN && (sim.alphaTarget > 0 || moved > 0.01)) requestAnimationFrame(frame); else { running = false; placeLabels(); } }
   function wake() { if (!running) { running = true; requestAnimationFrame(frame); } }
   function bind(n, s) {
-    s.addEventListener("mouseenter", function (evt) { if (!grab) { show(n, evt); if (n.t === "c" && focus < 0) setFocus(n.id); } });
+    // Hover highlights any node's neighbors, unless a click has pinned another node's focus.
+    s.addEventListener("mouseenter", function (evt) { if (!grab) { show(n, evt); if (!pinned) setFocus(n.id); } });
     s.addEventListener("mousemove", function (evt) { if (!grab) move(evt); });
-    s.addEventListener("mouseleave", function () { if (!grab) { tip.style.display = "none"; if (n.t === "c" && !pinned) setFocus(-1); } });
+    s.addEventListener("mouseleave", function () { if (!grab) { tip.style.display = "none"; if (!pinned) setFocus(-1); } });
     s.addEventListener("pointerdown", function (evt) {
       evt.preventDefault(); evt.stopPropagation(); suppressClick = false;
       grab = {node: n, x: evt.clientX, y: evt.clientY, moved: false};
@@ -205,7 +224,8 @@ __LAYOUT_JS__
     });
     s.addEventListener("click", function (evt) {
       if (suppressClick) { suppressClick = false; return; }
-      if (n.t === "c") { pinned = focus !== n.id || !pinned; setFocus(pinned ? n.id : -1); show(n, evt); }
+      // A click pins the focus on any node; clicking it again (or the background) clears it.
+      pinned = focus !== n.id || !pinned; setFocus(pinned ? n.id : -1); show(n, evt);
     });
   }
   var pinned = false;
@@ -234,27 +254,10 @@ __LAYOUT_JS__
     if (pan && Math.abs(evt.clientX - pan.x) + Math.abs(evt.clientY - pan.y) < 4) { pinned = false; setFocus(-1); tip.style.display = "none"; } pan = null; }
   document.getElementById("reset").addEventListener("click", function () { view = home.slice(); setView(); pinned = false; setFocus(-1); tip.style.display = "none"; });
 
-  var tb = document.getElementById("tableBtn"), tw = document.getElementById("tableWrap");
-  tb.addEventListener("click", function () {
-    var open = tw.hidden; tw.hidden = !open; tb.setAttribute("aria-expanded", String(open)); tb.textContent = open ? "Hide table" : "Show table";
-    if (open && !tw.firstChild) {
-      var t = document.createElement("table"), head = ["Campaign", "Race", "Endorsed by", "Donors", "Itemized gifts", "Also gave elsewhere", "Gave before"];
-      var tr = t.createTHead().insertRow(); head.forEach(function (h, i) { var th = document.createElement("th"); th.textContent = h; if (i > 2) th.className = "n"; tr.appendChild(th); });
-      var body = t.createTBody();
-      camps.slice().sort(function (a, b) { return b.donors - a.donors; }).forEach(function (n) {
-        var row = body.insertRow(), vals = [n.label, n.kind === "candidate" ? (n.contest === "mayor" ? "Mayor" : "Council") + (n.won ? ", won" : ", lost") : "Ballot measure",
-          n.kind === "candidate" ? (n.side ? SIDENAME[n.side] : "None of the three") : "", n.donors.toLocaleString(), money(n.dollars), adj[n.id].filter(function (j) { return N[j].n >= 2; }).length.toLocaleString(),
-          adj[n.id].filter(function (j) { return N[j].ret; }).length.toLocaleString()];
-        vals.forEach(function (v, i) { var c = row.insertCell(); c.textContent = v; if (i > 2) c.className = "n"; });
-      });
-      tw.appendChild(t);
-    }
-    postHeight();
-  });
   function postHeight() { try { parent.postMessage({type: "embed-size", height: document.documentElement.scrollHeight}, "*"); } catch (e) {} }
   var modeSel = document.getElementById("mode");
   var NOT = ["", "#c9cacb", "Not matched to a voter, or not shown"];
-  var MODES = {  // colors from BRL's palette where they carry over (D20, D23)
+  var MODES = {  // colors from BRL's palette where they carry over
     side: {get: function (n) { return n.side || ""; }, cats: END.map(function (c) { return [c[0], c[1], c[0] ? "Gave to " + c[2] + " picks" : "To none of their picks", c[3]]; })},
     ret: {get: function (n) { return n.ret ? "r" : "n"; }, cats: [["n", "var(--new)", "First gift to a city campaign this year"], ["r", "var(--ret)", "Gave in an earlier city election (2015 on)"]]},
     party: {get: function (n) { return n.party || ""; }, cats: [["Democrat", "#438bca", "Democrat"], ["Unaffiliated", "#7a5195", "Unaffiliated"], ["Republican", "#d1495b", "Republican"], ["Other party", "#4d4f51", "Other party"], NOT]},

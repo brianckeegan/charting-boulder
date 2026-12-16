@@ -1,5 +1,5 @@
 Title: In 2023, candidates on the same side shared more donors
 Subtitle: Share of donors in common (Jaccard index) between each pair of council candidates, City of Boulder, 2023
 Source: City of Boulder campaign-finance filings, via BoulderPublicData; endorsing groups' published slates
-Notes: Candidates ordered by side; label colors mark sides (green: PLAN-Boulder County's side, blue: Better Boulder and Boulder Progressives', gray: both or neither). Sides: PLAN-Boulder County's (A) against Better Boulder and Boulder Progressives' (B), with allied groups aligned year by year (decision-log.md, D15).
+Notes: Candidates ordered by side; label colors mark sides (green: PLAN-Boulder County's side, blue: Better Boulder and Boulder Progressives', gray: both or neither). Sides: PLAN-Boulder County's (A) against Better Boulder and Boulder Progressives' (B), with allied groups aligned year by year.
 Credit: Chart: Brian C. Keegan, Ph.D.

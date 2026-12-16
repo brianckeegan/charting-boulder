@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run Name Match on the inputs from linkage_prep.py (decision-log.md, D24). Name Match 1.2.1
+# Run Name Match on the inputs from linkage_prep.py. Name Match 1.2.1
 # pins pandas 1.3, scikit-learn 1.0 and nmslib 2.1, so it runs in its own Python 3.8
 # environment (NM_MAX_ROWS caps the rows model fitting loads; see below): NM_PYTHON, default .venv-namematch/bin/python in this folder, made with
 #   uv venv --python 3.8 .venv-namematch && uv pip install --python .venv-namematch/bin/python namematch==1.2.1 pyyaml lxml_html_clean
@@ -14,7 +14,7 @@ import namematch.fit_model as fm
 from namematch.utils.utils import load_parquet
 from namematch.namematcher import NameMatcher
 d = os.environ["NM_DIR"]
-# NM_MAX_ROWS (D24): when model fitting would load more feature rows than memory holds, read
+# NM_MAX_ROWS: when model fitting would load more feature rows than memory holds, read
 # them as float32 and keep a random sample of at most this many. Name Match trains on at most
 # 3,000,000 rows (max_match_train_n), so a 4,000,000-row sample changes little. Row counts
 # (loads that name columns) are read whole.

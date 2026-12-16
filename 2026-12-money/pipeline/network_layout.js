@@ -12,7 +12,7 @@
  * from a fixed sunflower spiral and runs a fixed number of steps, never a time. The bake may
  * raise the final settling budget (opt.settle), so the page starts truly at rest.
  *
- * Anchoring (Charting Boulder, D21): with opt.anchor > 0, each node with a reference position
+ * Anchoring (Charting Boulder): with opt.anchor > 0, each node with a reference position
  * (n.ax, n.ay) also feels a spring toward it, scaled by warmth like the other forces, and
  * settle() starts from the references instead of the spiral. Laying out the union graph once
  * and anchoring every filtered view to it keeps nodes in place across thresholds (a

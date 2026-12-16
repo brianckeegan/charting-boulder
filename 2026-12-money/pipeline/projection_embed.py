@@ -1,14 +1,22 @@
 """The campaign-to-campaign network, 2015-2026: the one-mode projection of the donor network
-(decision-log.md, D16). Reads data/processed/ only; writes embed/ and output/.
+(Figure 6), as one self-contained HTML page.
+
+Reads: data/processed/donor-campaign-edges.csv and campaigns.csv.
+Writes: embed/campaign-network-2015-2026.html and its zip, output/campaign-projection-edges.csv,
+output/campaign-network-layout-stability.csv, and output/datawrapper/campaign-network-nodes.csv.
+Needs `node` on the path, to bake the layouts with pipeline/network_bake.js.
 
 Nodes are campaigns: each candidate in each year (a candidate who ran twice is two nodes) and
 each ballot-issue committee. Two campaigns are linked when the same donors gave to both, in
 the same year or across years (the donor key carries across cycles). Edge weight = shared
 donors. The page offers thresholds of 1, 5, 10, and 20 shared donors. Each layout is anchored to one
-layout of the union graph, so campaigns stay in place across thresholds (D21); MIN_SHARED is
-the default. All edges are in output/campaign-projection-edges.csv. Node attributes: year, contest, won or lost, endorsing groups (D26), donors.
+layout of the union graph, so campaigns stay where a reader last saw them across thresholds;
+MIN_SHARED is the default. All edges are in output/campaign-projection-edges.csv. Node
+attributes: year, contest, won or lost, endorsing groups, donors.
 
 Run from the folder: python pipeline/projection_embed.py [min_shared] [anchor]
+(defaults 5 and 0.02: the threshold shown first, and the strength of the spring toward the
+union layout).
 """
 import collections, itertools, json, subprocess, sys, tempfile, zipfile
 from pathlib import Path
@@ -21,6 +29,7 @@ E = pd.read_csv(PROC / "donor-campaign-edges.csv")
 C = pd.read_csv(PROC / "campaigns.csv").set_index("campaign_id")
 E = E[E.campaign_id.isin(C.index)]
 
+# Count shared donors for every pair of campaigns, across all years.
 pairs = collections.Counter()
 for _, g in E.groupby("donor_id"):
     for a, b in itertools.combinations(sorted(set(g.campaign_id)), 2):
@@ -35,22 +44,28 @@ for cid in sorted(donors.index):
     r = C.loc[cid]
     cand = r.kind == "candidate"
     name = r.candidate_sov if cand and isinstance(r.candidate_sov, str) else r.committee
-    won = str(r.elected) == "True"
+    # Won: a candidate was elected, or a ballot-measure committee's side won (retrieval.py's side_won).
+    won = str(r.elected if cand else r.side_won) == "True"
     ids[cid] = len(nodes)
     nodes.append({"t": "c", "label": name, "year": int(r.year), "kind": r.kind,
                   "contest": r.contest if isinstance(r.contest, str) else "",
-                  "won": won, "side": (r.endorsed_by if cand and isinstance(r.endorsed_by, str) else ""),  # D26
+                  "won": won, "side": (r.endorsed_by if cand and isinstance(r.endorsed_by, str) else ""),  # endorsing groups
                   "donors": int(donors[cid])})
 THRESHOLDS = [1, 5, 10, 20]
 ANCHOR = float(sys.argv[2]) if len(sys.argv) > 2 else 0.02
 LAY = {"link": 60, "charge": -400, "centre": 0.04, "settle": 3000,
-       "noverlap": {"ratio": 1.0, "margin": 2, "speed": 3, "maxIter": 500}}  # D25: every threshold, the union included
+       "noverlap": {"ratio": 1.0, "margin": 2, "speed": 3, "maxIter": 500}}  # no-overlap pass: every threshold, the union included
 
 def links_at(t):
+    """Links with at least t shared donors, as [i, j, weight], and their median weight."""
     keep = P[P.shared_donors >= t]
     return [[ids[a], ids[b], int(w)] for a, b, w in keep[["a", "b", "shared_donors"]].itertuples(index=False)], float(keep.shared_donors.median())
 
 def bake(links, lay, anchors=None):
+    """Lay out the nodes in Node (network_bake.js) and return their positions as an n x 2 array.
+
+    `anchors`, if given, are reference positions each node is pulled toward.
+    """
     ns = [dict(n) for n in nodes]
     if anchors is not None:
         for n, (x, y) in zip(ns, anchors): n["ax"], n["ay"] = x, y

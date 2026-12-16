@@ -1,7 +1,12 @@
-"""Reported campaign spending, 2015-2026 (decision-log.md, D35).
+"""Reported campaign spending, 2015-2026: totals by kind of committee, what candidates spent
+on, each 2026 candidate against what they had to spend, and spending outside the candidates'
+own committees.
 
-Reads data/processed/ (expenditures-by-category.csv from pipeline/expenditures.py, and
-ledger-daily.csv and campaigns.csv from retrieval.py); writes output/. No network.
+Reads: data/processed/expenditures-by-category.csv and expenditures-coverage.csv (from
+pipeline/expenditures.py), and ledger-daily.csv and campaigns.csv (from retrieval.py). No
+network connection.
+Writes: output/spending-pinned.json, and Figures 9 (fig9-candidate-spending-by-category) and
+10 (fig10-2026-candidate-spending) with their Datawrapper tables.
 
 Run from the folder: python pipeline/spending.py
 The `# %% [name]` lines mark the sections that money.ipynb shows (pipeline/nb_build.py).
@@ -25,7 +30,8 @@ X = pd.read_csv(PROC / "expenditures-by-category.csv")
 X["kind"] = X.committee_type.map(KIND)
 assert X.kind.notna().all(), set(X.committee_type[X.kind.isna()])
 # Loan repayments, refunds, transfers, and donations leave a committee without buying anything
-# for the campaign; they are reported apart and left out of every spending figure below (D36).
+# for the campaign; they are reported apart and left out of every spending figure below, so
+# spending measures what a campaign bought.
 NOT = X[X.category == "Not campaign spending"]
 X = X[X.category != "Not campaign spending"].copy()
 COVER = pd.read_csv(PROC / "expenditures-coverage.csv").set_index("year")
@@ -33,13 +39,13 @@ camp = pd.read_csv(PROC / "campaigns.csv").set_index("campaign_id")
 L = pd.read_csv(PROC / "ledger-daily.csv"); L["kind"] = L.committee_type.map(KIND)
 raised = L[(L.flow == "contribution") & L.subtype.isin(["Monetary", "In-Kind"])]
 
-# The twelve spending categories of expenditures.py fold into seven for the charts (D37).
+# The twelve spending categories of expenditures.py fold into seven for the charts.
 # Advertising keeps newspaper and digital ads apart; ads placed through agencies (medium not
 # reported), TV, radio, and outdoor ads, and unspecified ads become "Other ads", since
 # candidates spent almost nothing on the first two. Field and voter contact, events, fees, and
 # entries the rules cannot place become "Other". Every category stays separate in the pinned
 # numbers and in the table of outside spending. The order is the stacking order; the colors are
-# Tableau 10 without the endorsement colors (STYLE-GUIDE.md, section 8; D28), ordered so
+# Tableau 10 without the endorsement colors (STYLE-GUIDE.md, section 8), ordered so
 # neighbors pass the color-vision check (adjacent pairs: Delta E 12.1 for red-green
 # colorblindness, 17.8 normal).
 OTHER_ADS = ["Ad agencies (medium not reported)", "TV, radio, and outdoor ads", "Other or unspecified ads"]
@@ -57,7 +63,7 @@ print("Not campaign spending, by year and kind:", pin["not_campaign_spending_by_
 # committees can spend more than they raise in a year (loans, money carried over, matching
 # funds) or less (money left over at the end).
 # The two 2016 committees on the sugary-drink tax (2H) are left out of the yearly totals and
-# pinned on their own, as in Figure 1 (D43).
+# pinned on their own, as in Figure 1.
 pin["spent_2016_sugary_drink_tax"] = int(round(X[X.campaign_id.isin(SUGARY_DRINK_TAX_2016)].dollars.sum()))
 S = X[~X.campaign_id.isin(SUGARY_DRINK_TAX_2016)].pivot_table(index="year", columns="kind", values="dollars", aggfunc="sum").fillna(0)
 S["candidate_raised"] = raised[raised.kind == "candidate"].groupby("year").dollars.sum()
@@ -111,9 +117,9 @@ plt.close(fig)
 
 # %% [spending-2026]
 # Figure 10: what each 2026 candidate on the ballot had reported spending on, against what it
-# had to spend (gifts, matching funds, and loans). Committees that match no one on the ballot
-# (D15) are left out. The 2026 reports are not final: the report due 30 days after the
-# election is missing for most candidates in this fetch (expenditures-coverage.csv, D36).
+# had to spend (gifts, matching funds, and loans). Two committees whose candidate matches no one
+# on the ballot are left out. The 2026 reports may not be final: the notes say how many
+# candidates had filed the report due 30 days after the election (expenditures-coverage.csv).
 c26 = X[(X.kind == "candidate") & (X.year == 2026)].copy()
 c26["candidate"] = c26.campaign_id.map(camp.candidate_sov)
 c26["elected"] = c26.campaign_id.map(camp.elected)
@@ -123,16 +129,17 @@ P26["total"] = P26.sum(axis=1)
 l26 = L[(L.year == 2026) & (L.flow == "contribution")]
 avail = (l26[l26.subtype.isin(["Monetary", "In-Kind", "Loan"])].groupby("campaign_id").dollars.sum()
          .add(l26.groupby("campaign_id").match_dollars.sum(), fill_value=0))
+# What each candidate had to spend: gifts, loans, and matching funds received in 2026.
 P26["available"] = [avail.get(c, 0.0) for c in P26.index.get_level_values("campaign_id")]
 P26 = P26.sort_values("available")
-labels = [f"{c} ({'won' if str(e) == 'True' else 'lost'})" for _, c, e in P26.index]
+labels = [f"{c} ({'won' if str(e) == 'True' else 'lost'})" for _, c, e in P26.index]  # bar labels
 cov = COVER.loc[2026]
 pin["coverage_2026"] = {"latest_filing": cov.latest_filing, "candidates": int(cov.candidates),
                         "candidates_with_final_report": int(cov.candidates_with_final_report)}
 pin["candidate_spending_2026"] = {c: {"spent": round(float(r.total)), "available": round(float(r.available)),
                                       **{k: round(float(r[k])) for k in SHOWN}} for (_, c, _), r in P26.iterrows()}
 # Candidates who took matching funds (any MatchAmount in 2026). The title speaks of them only:
-# a candidate without matching funds is not under the city's cap (review D11).
+# a candidate without matching funds is not under the city's spending limit.
 took_match = l26.groupby("campaign_id").match_dollars.sum()
 P26["took_matching_funds"] = [took_match.get(c, 0.0) > 0 for c in P26.index.get_level_values("campaign_id")]
 matched = P26[P26.took_matching_funds]
@@ -142,7 +149,8 @@ print(P26[["available", "total", "took_matching_funds"]].round(0).to_string())
 # The title's finding is checked: candidates who took matching funds had at most about $25,000,
 # several were near it, and the title's count of those who spent within $1,000 of what they had
 # is computed here (the build stops if the cap claim fails). Until the final reports came in,
-# most had reported spending less; with 15 of 19 filed (D43), most spent nearly all of it.
+# most had reported spending less; with 15 of 19 filed (as of Dec. 16, 2026), most spent
+# nearly all of it.
 assert matched.available.max() < 26000, matched.available.max()
 assert ((matched.available > 24000) & (matched.available < 26000)).sum() >= 5
 near_all = int(((matched.available - matched.total) <= 1000).sum())

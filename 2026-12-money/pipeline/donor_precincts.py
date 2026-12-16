@@ -1,9 +1,19 @@
 """Where the 2026 donors live: donors matched to the county voter file by name, mapped by
-City of Boulder precinct (decision-log.md, D41).
+City of Boulder precinct (Figure 11).
 
-Run from the folder: python pipeline/donor_precincts.py (needs the private boulder-voter-data
-archive for the 2026 ballot report). The map section is what money.ipynb shows; it reads only
-data/processed/ and Part 2's precinct shapes.
+Reads: BoulderPublicData's 2026 contributions and committee crosswalk (pipeline/finance_source.py),
+data/processed/donor-campaign-edges.csv and campaigns.csv, data/lookups/bp-measures-2026.csv,
+Part 2's precinct shapes (../2027-01-place/data/processed/precincts.geojson), and the 2026
+ballot report from the private boulder-voter-data archive (path in BOULDER_VOTER_DATA).
+Writes: data/processed/donors-by-precinct-2026.csv and donors-by-precinct-2026-summary.csv,
+output/donor-count-reconciliation.csv, output/donor-precincts-pinned.json, Figure 11
+(fig11-donors-by-precinct-2026) and its Datawrapper table, and the private, ignored
+data/private/donor-precinct-matches-2026.csv.
+
+Run from the folder: python pipeline/donor_precincts.py
+Without the private archive (as in a public copy), the match is skipped and the map section
+draws Figure 11 from the committed precinct totals. The map section is what money.ipynb shows;
+it reads only data/processed/ and Part 2's precinct shapes.
 
 The match, private: each 2026 donor (a person who gave to a 2026 city campaign) is matched to
 the 2026 ballot report, the county's list of voters sent a ballot, by cleaned first and last
@@ -44,7 +54,7 @@ else:
     one_word = C[~C.name.str.contains(" ")]
     C = C[C.name.str.contains(" ")]  # a first and a last name
 
-    # Reconciliation with Section 1.6's donor count (review M3). That count is the donors in the
+    # Reconciliation with Section 1.6's donor count. That count is the donors in the
     # network's edge list: gifts to candidate and ballot-measure committees only. This map counts
     # gifts to any city committee, slate and independent-expenditure committees included, but
     # needs a first and a last name. The difference is computed here, not described from memory.
@@ -93,6 +103,7 @@ else:
 
 
     def place(r):
+        """A donor's precinct and how it was found, from the first of the four tries that finds one voter."""
         for key, tier in ((r["name"], "as filed"), (r.name_std, "standardized first name")):
             if key in county_one.index: return county_one[key], f"{tier}, unique in county"
             if key in city_one.index: return city_one[key], f"{tier}, unique in city"
@@ -117,7 +128,7 @@ else:
     T["donors_per_1000_voters"] = (1000 * T.donors / T.voters.replace(0, np.nan)).round(1)
     # A precinct with 1 to 9 placed donors shows "fewer than 10": its donor count, dollars, Boulder
     # Progressives count, rate, and share are blank, and the map draws it gray (the series' rule for
-    # small groups, Part 3 D4; review M4, the owner's option a). A precinct with no donors shows 0.
+    # small groups, so a few donors cannot be singled out). A precinct with no donors shows 0.
     MIN_DONORS = 10
     T["share_supporting_bp"] = (100 * T.donors_supporting_bp / T.donors).round(1)
     T["fewer_than_10_donors"] = (T.donors > 0) & (T.donors < MIN_DONORS)
@@ -136,7 +147,7 @@ else:
 # %% [donor-precinct-map]
 # Figure 11: three maps of the city's 60 precincts, from the precinct totals above: the number of
 # 2026 donors who live there, their total gifts to city campaigns, and the share of them who gave
-# to a Boulder Progressives pick. Only donors matched to a voter are counted (D41). The shapes
+# to a Boulder Progressives pick. Only donors matched to a voter are counted. The shapes
 # are Part 2's GeoJSON, drawn with matplotlib alone (no GIS package needed).
 import json
 import matplotlib.pyplot as plt
@@ -159,6 +170,7 @@ def rings(geom):
 
 
 sh = T.share_supporting_bp.dropna()  # precincts with 10 or more placed donors
+# Every number the figure's words cite, pinned so the text traces to a file.
 pin = {"donors_2026": int(S["2026 donors (people)"]), "matched": int(S["matched to a voter"]),
        "in_city": int(S["in City of Boulder precincts"]),
        "share_supporting_bp_range": [float(sh.min()), float(sh.max())], "precincts_with_share": int(len(sh)),
@@ -191,6 +203,7 @@ for ax, (col, cmap, label, fmt) in zip(axes, [("donors", "Purples", "Donors", "{
     patches, vals = [], []
     for f in feats:
         v = T[col].get(f["properties"]["precinct"], np.nan)
+        # One patch per outer ring; a MultiPolygon precinct repeats its value on each ring.
         for ring in rings(f["geometry"]):
             patches.append(Polygon(ring, closed=True)); vals.append(v)
     pc = PatchCollection(patches, cmap=plt.get_cmap(cmap).with_extremes(bad="#d9d9d9"), edgecolor="white", linewidth=0.4)

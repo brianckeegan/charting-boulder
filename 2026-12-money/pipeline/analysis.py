@@ -1,7 +1,23 @@
 """Donor and endorsement networks for 2026-12-money (Part 1 of the 2026 election series).
 
-Reads only data/processed/ and writes output/. No network. Runs in about two minutes. Run from
-the folder: python pipeline/analysis.py
+Builds one donor network per year (donors linked when they gave to the same campaign), scores
+how well the endorsement slates explain it (modularity against Leiden's best split and a
+shuffled-label null), and measures crossing, retention, side loyalty, concentration, and
+candidate overlap. Then does the same for the names on candidates' endorsement pages, and
+compares the two.
+
+Reads: data/processed/donor-campaign-edges.csv, donors.csv, campaigns.csv, group-slates.csv,
+endorser-campaign-edges.csv, and endorser-nodes.csv.
+Writes: output/donor-network-annual.csv, donor-network-cumulative.csv, donor-retention.csv,
+donor-side-transitions.csv, donor-side-loyalty.csv, donor-consistency.json,
+donor-concentration.csv, candidate-donor-overlap-<year>.csv,
+candidate-endorser-overlap-<year>.csv, endorsement-network-annual.csv,
+endorser-consistency.json, endorser-side-loyalty.csv, donor-vs-endorser-comparison.csv, the
+exploratory charts (fig-modularity, fig-retention, fig-side-transitions,
+fig-candidate-overlap-<year>, fig-donor-vs-endorser), and their tables in output/datawrapper/.
+
+No network connection. Runs in about two minutes. Run from the folder:
+  python pipeline/analysis.py
 The `# %% [name]` lines mark the sections that money.ipynb shows (pipeline/nb_build.py).
 Copied from 2026-10-donations at b3a3908 and extended to 2026; the measures are unchanged.
 Every chart here is exploratory: the column's charts are Figures 1 to 6 (README.md, "Charts").
@@ -15,15 +31,15 @@ import igraph as ig, leidenalg as la
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import sys; sys.path.insert(0, "pipeline")  # the folder's helpers, as a script and in the notebook
-from chartkit import SIDE, KIND as KIND_COLOR, LINES, INK, MUTED, GRID, HIGHLIGHT, datawrapper  # D28
-from chartkit import frame, FILINGS_AND_SLATES  # the chart's words, on the draft and in Datawrapper (D30)
+from chartkit import SIDE, KIND as KIND_COLOR, LINES, INK, MUTED, GRID, HIGHLIGHT, datawrapper  # shared colors and tables
+from chartkit import frame, FILINGS_AND_SLATES  # the chart's words, on the draft and in Datawrapper
 
 warnings.filterwarnings("ignore")
 PROC = Path("data/processed"); OUT = Path("output"); OUT.mkdir(exist_ok=True)
 # One seed for Leiden and the nulls, so every run gives the same numbers.
 SEED = 7
 COUNCIL_YEARS = [2015, 2017, 2019, 2021, 2023, 2025, 2026]
-# Chart colors (D28, pipeline/chartkit.py): sides take D26's Tableau colors (A = PLAN-Boulder
+# Chart colors (pipeline/chartkit.py): sides take the network pages' Tableau colors (A = PLAN-Boulder
 # side green, B = Better Boulder and Boulder Progressives side blue, AB = both dark gray,
 # neither light gray); series that are not sides take LINES, never a side color.
 C = {**SIDE, "ink": LINES[0], "accent": LINES[1], "third": LINES[2], "grid": GRID}
@@ -43,7 +59,7 @@ camp_name = dict(zip(CAMP.campaign_id, np.where(CAMP.kind == "candidate", CAMP.c
 SOURCE = FILINGS_AND_SLATES
 SOURCE_PAGES = FILINGS_AND_SLATES + "; candidates' endorsement pages"
 SIDES_NOTE = ("Sides: PLAN-Boulder County's (A) against Better Boulder and Boulder Progressives' (B), with "
-              "allied groups aligned year by year (decision-log.md, D15).")
+              "allied groups aligned year by year.")
 DW = OUT / "datawrapper"; DW.mkdir(exist_ok=True)
 
 # %% [network-helpers]
@@ -60,12 +76,21 @@ def project(edges, left="donor_id", right="campaign_id", w="dollars"):
     return pd.DataFrame([(a, b, s, m) for (a, b), (s, m) in acc.items()], columns=["u", "v", "shared", "min_dollars"])
 
 def graph(proj, nodes=None, weight="shared"):
+    """A networkx graph from a projection; `weight` names the column used as edge weight.
+
+    `nodes`, if given, adds every donor, so a donor who shares no campaign is an isolate.
+    """
     G = nx.Graph()
     if nodes is not None: G.add_nodes_from(nodes)
     for r in proj.itertuples(): G.add_edge(r.u, r.v, weight=getattr(r, weight), shared=r.shared, min_dollars=r.min_dollars)
     return G
 
 def leiden(G, weight="weight", seed=SEED):
+    """Leiden communities that maximize modularity: ({node: community}, modularity).
+
+    Converts the graph to igraph for leidenalg. The seed fixes the result; it can still move
+    slightly with node order.
+    """
     if G.number_of_edges() == 0: return {}, float("nan")
     nodes = list(G.nodes()); idx = {n: i for i, n in enumerate(nodes)}
     g = ig.Graph(n=len(nodes), edges=[(idx[u], idx[v]) for u, v in G.edges()]); g.es["weight"] = [G[u][v][weight] for u, v in G.edges()]
@@ -73,6 +98,10 @@ def leiden(G, weight="weight", seed=SEED):
     return {nodes[i]: c for i, c in enumerate(part.membership)}, part.modularity
 
 def modularity_of(G, labels, weight="weight"):
+    """Modularity of a given split, scored on the subgraph of labelled nodes ("" is unlabelled).
+
+    Returns NaN when fewer than two groups are present.
+    """
     comms = defaultdict(set)
     for n, c in labels.items():
         if n in G and c != "": comms[c].add(n)
@@ -88,7 +117,7 @@ def side_of_donor(edges_y):
     e = e[e.side.isin(["A", "B", "AB"])]
     tot = e.assign(a=np.where(e.side == "A", e.dollars, np.where(e.side == "AB", e.dollars / 2, 0.0)),
                    b=np.where(e.side == "B", e.dollars, np.where(e.side == "AB", e.dollars / 2, 0.0))).groupby("donor_id")[["a", "b"]].sum()
-    share = tot.a / (tot.a + tot.b)
+    share = tot.a / (tot.a + tot.b)  # a candidate both slates endorsed counts half to each
     return pd.Series(np.where(share >= 0.6, "A", np.where(share <= 0.4, "B", "AB")), index=tot.index)
 
 def ei_index(G, labels):
@@ -109,9 +138,10 @@ def label_null(G, labels, n=50, seed=SEED):
 
 # %% [annual-networks]
 # One network per year: donors linked when they gave to the same campaign. For each year, the
-# best split Leiden finds, the modularity of the slate split, a shuffled-label null (the owner
-# dropped the degree-preserving rewired null, D33), and the share of
-# donors whose money went to both sides (the loose cross-slate share; see polarization.py).
+# best split Leiden finds, the modularity of the slate split, a shuffled-label null (one null
+# that tests whether the split is chance; a degree-preserving rewired null was dropped as
+# redundant and slow), and the share of donors whose money went to both sides (the loose
+# cross-slate share; see polarization.py).
 rows = []; annual = {}; donor_side = {}
 for y in sorted(E.year.unique()):
     ey = E[E.year == y]
@@ -121,13 +151,13 @@ for y in sorted(E.year.unique()):
     slab = {d: s for d, s in sides.items() if s in ("A", "B")}
     q_slate = modularity_of(G, slab)
     # The slate split is scored on the subgraph of sided donors (modularity_of), so the best
-    # split it is compared with is found on that same subgraph (review D9).
+    # split it is compared with is found on that same subgraph, so like is compared with like.
     _, q_sided = leiden(G.subgraph(slab)) if len(slab) else ({}, float("nan"))
     ql, qlsd = label_null(G, slab) if y in COUNCIL_YEARS else (np.nan, np.nan)
-    cross = (sides == "AB").mean() if len(sides) else np.nan
+    cross = (sides == "AB").mean() if len(sides) else np.nan  # the loose crossing share
     n_c = ey.campaign_id.nunique(); n_d = ey.donor_id.nunique()
     deg = pd.Series(dict(G.degree())).reindex(ey.donor_id.unique()).fillna(0)
-    multi = (ey.groupby("donor_id").campaign_id.nunique() > 1).mean()
+    multi = (ey.groupby("donor_id").campaign_id.nunique() > 1).mean()  # gave to two or more campaigns
     rows.append(dict(year=y, donors=n_d, campaigns=n_c, candidate_campaigns=int((ey.campaign_id.map(camp_kind) == "candidate").sum() and ey[ey.campaign_id.map(camp_kind) == "candidate"].campaign_id.nunique()),
                      bipartite_edges=len(ey), dollars=round(ey.dollars.sum()), projection_edges=G.number_of_edges(), density=nx.density(G), mean_degree=deg.mean(),
                      share_multi_campaign_donors=multi, leiden_Q=q, leiden_communities=len(set(lab.values())), leiden_Q_sided=q_sided,
@@ -176,7 +206,7 @@ for y in COUNCIL_YEARS:
     lab, q = leiden(G)
     # cumulative side: majority of candidate dollars over all years to date
     s = side_of_donor(ec); slab = {d: v for d, v in s.items() if v in ("A", "B")}
-    q_sided = leiden(G.subgraph(slab))[1]; q_slate = modularity_of(G, slab)  # like with like (review D9)
+    q_sided = leiden(G.subgraph(slab))[1]; q_slate = modularity_of(G, slab)  # both on the sided donors, like with like
     crow.append(dict(through_year=y, donors=ec.donor_id.nunique(), campaigns=ec.campaign_id.nunique(), projection_edges=G.number_of_edges(),
                      leiden_Q=q, leiden_communities=len(set(lab.values())), leiden_Q_sided=q_sided,
                      slate_share_of_best_sided=q_slate / q_sided, slate_Q=q_slate, ei_index=ei_index(G, slab),
@@ -195,7 +225,7 @@ ret = []
 for i in range(1, len(COUNCIL_YEARS)):
     y0, y1 = COUNCIL_YEARS[i - 1], COUNCIL_YEARS[i]
     d0 = set(cy[cy.year == y0].donor_id); d1 = set(cy[cy.year == y1].donor_id)
-    prior = set(cy[cy.year < y1].donor_id)
+    prior = set(cy[cy.year < y1].donor_id)  # donors in any earlier council year
     dol1 = cy[cy.year == y1].groupby("donor_id").dollars.sum()
     ret.append(dict(year=y1, donors=len(d1), returning_from_previous_cycle=len(d0 & d1) / len(d1), returning_from_any_prior_cycle=len(prior & d1) / len(d1),
                     dollars_share_from_returning=dol1[dol1.index.isin(prior)].sum() / dol1.sum(), retained_of_previous=len(d0 & d1) / len(d0)))
@@ -253,6 +283,8 @@ tw.index.name = "Side in a council election"; datawrapper(tw, "fig-side-transiti
 
 # %% [concentration-overlap]
 # How concentrated the money is, and how much candidates' donor lists overlap (Jaccard).
+# Concentration per year: the median donor total, the top tenth's share of dollars, the Gini
+# index of donor totals, and the share of donors who gave at least the $100 cap to a campaign.
 conc = []
 for y in sorted(E.year.unique()):
     ey = E[E.year == y]; dd = ey.groupby("donor_id").dollars.sum().sort_values(ascending=False)
@@ -304,7 +336,7 @@ EE["campaign_id"] = [f"{y}|cand|{c}" for y, c in zip(EE.year, EE.candidate_sov)]
 name_to_id = {}
 for r in CAMP[CAMP.kind == "candidate"].itertuples(): name_to_id[(r.year, r.candidate_sov)] = r.campaign_id
 EE["campaign_id"] = [name_to_id.get((y, c), f"{y}|cand|{c}") for y, c in zip(EE.year, EE.candidate_sov)]
-EE["dollars"] = 1.0
+EE["dollars"] = 1.0  # every endorsement weighs the same in project()
 erows = []; eannual = {}
 for y in sorted(EE.year.unique()):
     ey = EE[EE.year == y].drop_duplicates(["node_id", "campaign_id"])
@@ -312,6 +344,7 @@ for y in sorted(EE.year.unique()):
     P = project(ey, left="node_id"); G = graph(P, nodes=ey.node_id.unique())
     lab, q = leiden(G)
     ey2 = ey.assign(side=ey.campaign_id.map(camp_side).fillna(""))
+    # An endorser's side: A or B if more than half of their sided candidates were on it, else AB.
     sides = ey2[ey2.side.isin(["A", "B"])].groupby("node_id").side.agg(lambda s: "A" if (s == "A").mean() > 0.5 else "B" if (s == "B").mean() > 0.5 else "AB")
     slab = {n: s for n, s in sides.items() if s in ("A", "B")}
     people = ey[ey.endorser_type == "person"]
@@ -325,7 +358,8 @@ for y in sorted(EE.year.unique()):
     eannual[y] = dict(G=G, lab=lab, sides=sides, edges=ey)
     print("endorse", y, {k: (round(v, 3) if isinstance(v, float) else v) for k, v in erows[-1].items()})
 EA = pd.DataFrame(erows); EA.to_csv(OUT / "endorsement-network-annual.csv", index=False)
-# endorser consistency across years
+# Endorser consistency across years: how many years each person endorsed, and whether repeat
+# endorsers kept their side.
 ep = EE[EE.endorser_type == "person"].groupby("node_id").year.apply(lambda s: sorted(set(s)))
 en_cycles = ep.apply(len)
 econs = dict(people=int(len(en_cycles)), one_year=float((en_cycles == 1).mean()), two_plus=float((en_cycles >= 2).mean()), three_plus=float((en_cycles >= 3).mean()))
@@ -343,6 +377,11 @@ print("endorser consistency", econs); print(pd.DataFrame(eloyal))
 # %% [donors-vs-endorsers]
 # Do candidates who share donors also share endorsers? Mantel test on the two overlap matrices.
 def mantel(M1, M2, n=2000, seed=SEED):
+    """Mantel test of two candidate-by-candidate matrices: (r, two-sided p, candidates compared).
+
+    r is the Pearson correlation of the upper triangles; p is the share of n random relabelings
+    of M2's candidates with |r| at least as large. Needs four or more candidates in both.
+    """
     ids = [i for i in M1.index if i in M2.index]
     if len(ids) < 4: return np.nan, np.nan, len(ids)
     a = M1.loc[ids, ids].values; b = M2.loc[ids, ids].values; iu = np.triu_indices(len(ids), 1)
@@ -361,6 +400,7 @@ for y in ys:
     r, p, k = mantel(Md, Mo)
     # slate modularity in candidate-level projections
     def cand_graph(M):
+        """A candidate graph whose edge weights are the overlap matrix's nonzero entries."""
         G = nx.Graph()
         for a, b in itertools.combinations(M.index, 2):
             if M.loc[a, b] > 0: G.add_edge(a, b, weight=M.loc[a, b])

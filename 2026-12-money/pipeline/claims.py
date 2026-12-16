@@ -1,6 +1,9 @@
-"""Tests of post-election money claims in Boulder Reporting Lab's coverage (decision-log.md,
-D11). Reads data/processed/ and output/ledger-pinned.json; writes
-output/claims-money.csv. No network. The claims are paraphrased, with links, in money.ipynb.
+"""Tests of post-election money claims in Boulder Reporting Lab's coverage, against the filings.
+
+Reads: data/processed/ledger-daily.csv, campaigns.csv, and output/ledger-pinned.json. No
+network connection.
+Writes: output/claims-money.csv, one row per measure checked (claim, measure, value, and where
+it applies a rank or a comparison). The claims are paraphrased, with links, in money.ipynb.
 
 Run from the folder, after ledger_analysis.py: python pipeline/claims.py
 The `# %% [name]` lines mark the sections that money.ipynb shows (pipeline/nb_build.py).
@@ -37,7 +40,7 @@ by["gifts_plus_loans"] = by.gifts + by.get("Loan", 0)
 by["match_dollars"] = cand.groupby("campaign_id").match_dollars.sum()
 by = by.sort_values("gifts_plus_loans", ascending=False)
 print(by[["gifts", "Loan", "gifts_plus_loans", "match_dollars"]].round(0).head(6).to_string())
-lg = "2026|cand|Aquiles La Grave"
+lg = "2026|cand|Aquiles La Grave"  # the mayoral challenger's campaign id
 results.append({"claim": "top fundraiser", "measure": "gifts (monetary and in-kind)", "value": round(by.loc[lg, "gifts"]),
                 "rank_among_candidates": int(by.gifts.rank(ascending=False)[lg])})
 results.append({"claim": "top fundraiser", "measure": "gifts plus loans", "value": round(by.loc[lg, "gifts_plus_loans"]),
@@ -85,7 +88,7 @@ results.append({"claim": "even-year money", "measure": "2026 share raised before
 # %% [claim-winners-by-group]
 # Claim (two of BRL's readings differ): the election widened one side's council majority, or left
 # the council's makeup about the same. The finance data can show only the 2026 winners by
-# endorsing group (D26); the seats not up in 2026 come from the city's records, not here.
+# endorsing group; the seats not up in 2026 come from the city's records, not here.
 w = camp[(camp.year == Y) & (camp.kind == "candidate") & (camp.elected.astype(str).str.upper() == "TRUE")]
 print(w[["candidate_sov", "contest", "endorsed_by"]].fillna("").to_string(index=False))
 for code, n in w.endorsed_by.fillna("none").value_counts().items():

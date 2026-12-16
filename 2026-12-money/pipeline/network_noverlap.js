@@ -1,4 +1,4 @@
-/* No-overlap pass (Charting Boulder, D25), after Gephi's Noverlap layout
+/* No-overlap pass (Charting Boulder), after Gephi's Noverlap layout
  * (modules/LayoutPlugin/.../noverlap/NoverlapLayout.java, Gephi Consortium, CDDL 1.0 or GPL 3;
  * the algorithm is re-implemented here, not copied). Each node takes up a disc of radius
  * r * ratio + margin. For every overlapping pair, the overlap (plus a small overshoot) is split

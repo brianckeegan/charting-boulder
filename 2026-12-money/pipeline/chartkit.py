@@ -1,8 +1,13 @@
-"""Colors and the Datawrapper table helper shared by the Part 1 analysis scripts (D28).
+"""Colors, the chart's words, and the Datawrapper table helper shared by the Part 1 analysis scripts.
 
-Colors come from Tableau 10, as on the network pages (D26). Endorsement sides keep D26's
-colors. Series that are not endorsement sides take other Tableau colors, so green, blue,
-and orange always mean the groups. Each set was run through the dataviz validator:
+Reads nothing. It is a module, not a script: ledger_analysis.py, analysis.py, spending.py,
+polarization.py, network_pages.py, and donor_precincts.py import it. datawrapper() writes each
+chart's wide table and words to output/datawrapper/<name>.csv and <name>.txt.
+
+Colors come from Tableau 10, as on the network pages. Endorsement sides keep the network
+pages' group colors (PLAN-Boulder green, Boulder Progressives blue), so one color means one
+group everywhere. Series that are not endorsement sides take other Tableau colors, so green,
+blue, and orange always mean the groups. Each set was run through the dataviz validator:
 - SIDE (all pairs): passes the colorblind and normal-vision floors.
 - KIND (adjacent pairs, for stacked bars): passes; teal is under 3:1 contrast on white,
   so the chart's table is always shown beside it.
@@ -17,10 +22,11 @@ import matplotlib
 matplotlib.rcParams["text.parse_math"] = False
 
 # Endorsement sides of the two-pole analysis: A = PLAN-Boulder side, B = Better Boulder and
-# Boulder Progressives side, AB = both, "" = neither. A and B take D26's PLAN-Boulder green
-# and Boulder Progressives blue.
+# Boulder Progressives side, AB = both, "" = neither. A and B take the network pages'
+# PLAN-Boulder green and Boulder Progressives blue.
 SIDE = {"A": "#59a14f", "B": "#4e79a7", "AB": "#4d4f51", "": "#bab0ac"}
-# The three groups of D26, for charts that split them.
+# The three endorsing groups the network pages color by (PLAN-Boulder County, Boulder
+# Progressives, Better Boulder), for charts that split them.
 GROUP = {"P": "#59a14f", "BP": "#4e79a7", "BB": "#f28e2b"}
 # Committee kinds, in this order for stacked bars: candidate, slate, issue, independent.
 KIND = {"candidate": "#e15759", "slate": "#76b7b2", "issue": "#9c755f", "independent": "#4d4f51"}
@@ -35,7 +41,7 @@ HIGHLIGHT = "#e15759"  # the one series a chart calls out against gray context l
 CREDIT = "Chart: Brian C. Keegan, Ph.D."
 # The two committees in the 2016 fight over Ballot Issue 2H, the sugary-drink tax. Together they
 # raised about $2.2 million, more than ten times any other year's issue money, so the yearly
-# charts leave them out to show the trend, and say so in a note (D43). Totals keep them.
+# charts leave them out to show the trend, and say so in a note. Totals keep them.
 SUGARY_DRINK_TAX_2016 = {"2016|issue|No on 2H: Stop the Beverage and Grocery Tax", "2016|issue|Healthy Boulder Kids"}
 FILINGS = "City of Boulder campaign-finance filings, via BoulderPublicData"
 FILINGS_AND_SLATES = "City of Boulder campaign-finance filings, via BoulderPublicData; endorsing groups' published slates"
@@ -58,16 +64,19 @@ def frame(fig, *, title, subtitle=None, source=None, notes=None, credit=CREDIT):
     w_in, h_in = fig.get_size_inches()
 
     def wrap(text, size):
+        """Wrap text to the figure's width at `size` points."""
         # Wrap by hand, so the margins below can be sized from the real number of lines
         # (matplotlib's own wrap happens at draw time, after the layout is fixed). A character
         # averages about half the font size in width.
         return textwrap.fill(text, width=max(20, int(0.97 * w_in * 72 / (0.52 * size))))
 
     def height(lines, size):
+        """Height of `lines` lines of text at `size` points, as a fraction of the figure's height."""
         return lines * size * 1.3 / 72 / h_in  # as a fraction of the figure's height
 
     # Plain text, not suptitle: tight_layout would reserve room for a suptitle a second time.
     fig.text(0.01, 0.99, title, ha="left", va="top", fontsize=12, fontweight="bold")
+    # `top` walks down from the title: the plot area starts below the title and subtitle.
     top = 0.99 - height(1.4, 12)
     if subtitle:
         sub = wrap(subtitle, 8.5)
@@ -76,6 +85,7 @@ def frame(fig, *, title, subtitle=None, source=None, notes=None, credit=CREDIT):
     foot = "\n".join(wrap(line, 6.5) for line in (f"Source: {source}" if source else "",
                                                   f"Notes: {notes}" if notes else "", credit or "") if line)
     fig.text(0.01, 0.01, foot, ha="left", va="bottom", fontsize=6.5, color="#555555")
+    # Fit the plot between the footer (source, notes, credit) and the title block.
     fig.tight_layout(rect=(0, 0.015 + height(foot.count("\n") + 1.6, 6.5), 1, top))
 
 
@@ -101,7 +111,9 @@ def datawrapper(df, name, *, title=None, subtitle=None, source=None, notes=None,
     path = dw_dir / f"{name}.csv"
     df.to_csv(path, index=False)
     words = chart_words(title, subtitle, source, notes, credit)
+    # The words file holds Datawrapper's fields, one per line ("Title: ...", "Notes: ...").
     (dw_dir / f"{name}.txt").write_text("\n".join(words) + "\n")
+    # Outside a notebook, print the words and the CSV; inside one, show them as HTML below.
     try:
         get_ipython  # noqa: F821  (defined only inside IPython and Jupyter)
     except NameError:
