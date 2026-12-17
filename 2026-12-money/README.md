@@ -18,7 +18,7 @@ The post-election finance reports, due 30 days after the election (December 3, 2
 
 | Data | Source | Where |
 |---|---|---|
-| City contributions and expenditures, 2015–2026 | City of Boulder campaign-finance app, cleaned and published by [BoulderPublicData/Campaign-Finance](https://github.com/BoulderPublicData/Campaign-Finance), the only source, so the series reads one public, checked copy of the filings | read by `pipeline/finance_source.py` at commit `1652d56` (fetched Dec. 14–15, 2026) into `data/raw/bpd/` (ignored) |
+| City contributions and expenditures, 2015–2026 | City of Boulder campaign-finance app, cleaned and published by [BoulderPublicData/Campaign-Finance](https://github.com/BoulderPublicData/Campaign-Finance), the only source, so the series reads one public, checked copy of the filings | read by `pipeline/finance_source.py` at commit `c06529c` (fetched Dec. 14–15, 2026) into `data/raw/bpd/` (ignored) |
 | Candidate votes | Statements of Votes, cleaned and published by [BoulderPublicData/Election-Results](https://github.com/BoulderPublicData/Election-Results), at a pinned commit (`9d459ce`) | downloaded by `pipeline/retrieval.py` into `data/raw/bpd/` (ignored) |
 | Candidate names, outcomes, and slates | The archive's `campaigns/` and `endorsements/`, and `data/lookups/candidates-2026.csv` | read in place |
 | Consumer prices (for 2026 dollars) | Bureau of Labor Statistics CPI-U, U.S. city average, September of each year, via [FRED](https://fred.stlouisfed.org/series/CPIAUCNS) | `data/lookups/cpi-u-september.csv` |
@@ -80,7 +80,7 @@ layout bakes run as scripts and are not in it. To rebuild it after a change to a
 python pipeline/nb_build.py pipeline/notebook.md money.ipynb --execute
 ```
 
-The narrative's numbers are from BoulderPublicData's Dec. 14–15, 2026, fetch of the city's 2026 files (commit `1652d56`).
+The narrative's numbers are from BoulderPublicData's Dec. 14–15, 2026, fetch of the city's 2026 files (commit `c06529c`).
 When the pin moves, rerun the scripts, rebuild, and check the numbers in the narrative cells,
 which are written by hand.
 

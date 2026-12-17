@@ -77,7 +77,7 @@ The same words go on the matplotlib draft and, through `datawrapper()` in
 
 | Data | Source | In this folder |
 |---|---|---|
-| Contributions and expenditures of every City of Boulder candidate, slate, issue, and independent-expenditure committee, 2015–2026 | The city's [campaign-finance app](https://webapps.bouldercolorado.gov/election/), cleaned and published by [BoulderPublicData/Campaign-Finance](https://github.com/BoulderPublicData/Campaign-Finance) (commit `1652d56`, fetched Dec. 14 and 15, 2026) | `data/processed/ledger-daily.csv` (by committee and day), `data/processed/donor-campaign-edges.csv` (pseudonymous donors) |
+| Contributions and expenditures of every City of Boulder candidate, slate, issue, and independent-expenditure committee, 2015–2026 | The city's [campaign-finance app](https://webapps.bouldercolorado.gov/election/), cleaned and published by [BoulderPublicData/Campaign-Finance](https://github.com/BoulderPublicData/Campaign-Finance) (commit `c06529c`, fetched Dec. 14 and 15, 2026) | `data/processed/ledger-daily.csv` (by committee and day), `data/processed/donor-campaign-edges.csv` (pseudonymous donors) |
 | Candidates, results, and votes | Boulder County Statements of Votes | `data/processed/campaigns.csv` |
 | Endorsement slates of PLAN-Boulder County, Better Boulder, Boulder Progressives, and other groups | The groups' published slates, captured from their sites and the Wayback Machine; PLAN-Boulder's 2026 picks from its own pages | `data/processed/group-slates.csv`, `data/lookups/` |
 | Names on candidates' endorsement pages | The candidates' own sites | `data/processed/endorser-campaign-edges.csv` (people pseudonymous) |
@@ -107,6 +107,12 @@ the city's own export is the example.
   Copies saved before 2024 had ZIP codes for 2015 to 2023; the city's current files do not.
   Two donors with the same name cannot be told apart, and a donor cannot be matched to the same
   person in another year with confidence. Section 4.3 measures how much this could matter.
+- **Dates that cannot be right.** Some filings carry transaction dates such as 2917 or 1923, or
+  a 2027 date on a 2026 report. BoulderPublicData now leaves a date blank when it falls more than
+  3 years before or 2 years after the election, or more than 180 days after the report was
+  filed, and keeps the filed date in `transaction_date_as_filed`. That blanks 44 contributions
+  and 17 expenditures across 2015 to 2026. They still count in every total, but not in the
+  timing of Figure 2, which needs a date.
 - **Totals that move.** Committees amend reports after the election, and the app shows the
   current version only. A total read in November can differ from one read in December. The
   files here were fetched by BoulderPublicData on Dec. 14 and 15, 2026, when 17 of 19 candidate
@@ -226,7 +232,7 @@ vote, so the money raised by election day came to more than 100% of it. The refu
 {{image output/fig2-cumulative-share-raised.png}}
 
 **What it shows.** The 2026 money started early and finished late. At 100 days out, 2026
-candidates had received 15.4% of their money, more than in any council year (the next was 9.2%,
+candidates had received 15.4% of their money, more than in any council year (the next was 8.5%,
 in 2025). Then it slowed: by 60 days out they had 58.7%, against 65.7% to 86.0% from 2017 to
 2025. Only 2015 was later (39.0%). So 41% of the 2026 money came in the final two months. The
 2026 campaign was longer at both ends, and its center of gravity was late.
@@ -914,10 +920,10 @@ not on the 2026 ballot come from the city's records, not from the filings.
 - **Endorsement data.** PLAN-Boulder's 2026 picks come from its own pages; Better Boulder made
   no endorsements in the 2026 data. "Recommend consideration" is not counted as an endorsement.
 - **Amendments.** The numbers are as of BoulderPublicData's Dec. 14 and 15, 2026, fetch (commit
-  `1652d56`). Later filings and amendments can change them; 2 of 19 candidates had not yet
+  `c06529c`). Later filings and amendments can change them; 2 of 19 candidates had not yet
   filed the final report.
 - **Ecological reading.** These are donors, not voters. Part 2 maps votes by precinct and Part 3
   reads ballots; neither is implied by the donor networks.
 
-The numbers in the narrative cells are from BoulderPublicData commit `1652d56`; when the pinned
+The numbers in the narrative cells are from BoulderPublicData commit `c06529c`; when the pinned
 commit moves, rerun the notebook and check them against the outputs.
