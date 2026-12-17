@@ -43,6 +43,10 @@ c = donor_map[donor_map.t == "c"].fillna({"side": ""})
 print("2026 donors:", len(d), "| gave to more than one campaign:", int((d.n >= 2).sum()),
       "| gave in an earlier city election:", int(d.ret.astype(bool).sum()))
 print(d.side.map(NAMES).value_counts().rename("donors").to_string())
+# The page's default view: donors by slate, as the column counts them (polarization.py's strict rule).
+SLATES = {"AB": "Gave to both slates", "A": "PLAN-Boulder's slate only", "B": "Boulder Progressives' and Better Boulder's slate only",
+          "X": "Only candidates both slates endorsed", "": "No slate candidate"}
+print(d.slate.fillna("").map(SLATES).value_counts().rename("donors").to_string())
 print(c[c.kind == "candidate"][["label", "contest", "won", "side"]].assign(side=lambda x: x.side.map(NAMES)).to_string(index=False))
 # The 2015-2026 campaign map: candidate campaigns by endorsing groups and year.
 cc = camp_map[camp_map.kind == "candidate"].fillna({"side": ""})
@@ -54,7 +58,8 @@ print(pd.crosstab(cc.year, cc.side.map(NAMES)).to_string())
 # 1 after Procrustes alignment, in units of the layout's spread). Anchored to the threshold-1
 # union layout, they move less, so a campaign stays near where a reader last saw it. Fidelity is
 # the Spearman correlation of
-# screen distance with network distance; anchoring costs a little of it.
+# screen distance with network distance. Anchoring does not cost fidelity here: it rises slightly
+# at every threshold above 1.
 S = pd.read_csv(OUT / "campaign-network-layout-stability.csv")
 print(S.to_string(index=False))
 # Exploratory chart: a check on the page, not a column figure (STYLE-GUIDE.md, section 7).

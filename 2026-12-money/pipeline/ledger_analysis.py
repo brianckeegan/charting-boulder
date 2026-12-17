@@ -25,7 +25,7 @@ from chartkit import SUGARY_DRINK_TAX_2016  # left out of the yearly chart, so t
 
 PROC, OUT, DW = Path("data/processed"), Path("output"), Path("output/datawrapper")
 DW.mkdir(parents=True, exist_ok=True)
-AS_OF = "Filings as of BoulderPublicData's Dec. 16, 2026, fetch (commit 88f9ce7)"  # the city's totals move with amendments
+AS_OF = "Filings as of BoulderPublicData's Dec. 14–15, 2026, fetch (commit 1652d56)"  # the city's totals move with amendments
 
 # The daily ledger: one row per committee, day, flow, subtype, source and gift-size band, with
 # the dollars summed. retrieval.py builds it from the city's files; donors are not in it.
@@ -66,16 +66,36 @@ wide = shown_raised.groupby(["year", "kind"]).dollars.sum().unstack().reindex(so
     .fillna(0).round(0).reset_index()
 pin["raised_by_year_kind_without_2H"] = {f"{y}|{k}": round(v) for (y, k), v in shown_raised.groupby(["year", "kind"]).dollars.sum().items()}
 
+# Inflation check. The charts are in nominal dollars. Restated in 2026 dollars with the national
+# CPI-U for September of each year (data/lookups/cpi-u-september.csv), 2019's candidates raised
+# about as much as 2026's, so "the most" holds only in nominal dollars. Figure 1's note says so.
+CPI = pd.read_csv("data/lookups/cpi-u-september.csv").set_index("year").cpi_u_september
+cand = T[(T.kind == "candidate") & T.year.isin(COUNCIL_YEARS)].set_index("year").raised
+real = cand * CPI[2026] / CPI.reindex(cand.index)
+pin["candidate_raised_in_2026_dollars"] = {int(y): round(v) for y, v in real.items()}
+print("Candidate money raised, nominal and in 2026 dollars:")
+print(pd.DataFrame({"nominal": cand.round(0), "2026 dollars": real.round(0)}).to_string())
+assert abs(real[2019] / real[2026] - 1) < 0.05 and (real.drop([2019, 2026]) < real[2026]).all()
+
+# What "raised" includes. Candidates' gifts to their own campaigns count; their loans do not.
+own = raised[(raised.kind == "candidate") & (raised.source == "candidate")].groupby("year").dollars.sum()
+loans = L[(L.flow == "contribution") & (L.kind == "candidate") & (L.subtype == "Loan")].groupby("year").dollars.sum()
+pin["candidate_own_gifts_by_year"] = {int(y): round(v) for y, v in own.items()}
+pin["candidate_committee_loans_by_year"] = {int(y): round(v) for y, v in loans.items()}
+print("Candidates' own gifts (in raised) and loans to candidate committees (not in raised):")
+print(pd.DataFrame({"own gifts": own, "loans": loans}).reindex(COUNCIL_YEARS).round(0).to_string())
+
 # Figure 1. The chart's words, shared by the draft and the Datawrapper table (STYLE-GUIDE.md,
 # section 8). The title states the finding about candidates, the series the column compares.
 FIG1 = dict(title="Candidates raised more in 2026 than in any council year since 2015",
             subtitle="Money raised by City of Boulder campaign committees, by kind of committee, 2015–2026, dollars",
             source=FILINGS,
             notes="Raised means monetary and in-kind gifts; loans and reimbursements are left out. "
-                  "Independent-expenditure committees report spending, not gifts. Not adjusted for inflation. "
+                  "Independent-expenditure committees report spending, not gifts. Not adjusted for inflation: in "
+                  f"2026 dollars, 2019's candidates raised about as much as 2026's (${real[2019] / 1e3:,.0f},000). "
                   f"Left out: the two 2016 committees on Ballot Issue 2H, the sugary-drink tax, which raised "
-                  f"${pin['raised_2016_sugary_drink_tax'] / 1e6:.1f} million between them, more than ten times any other "
-                  "year's issue money; 2016 had no council race. " + AS_OF + ".")
+                  f"${pin['raised_2016_sugary_drink_tax'] / 1e6:.1f} million between them, about eight times the most "
+                  "issue money in any other year; 2016 had no council race. " + AS_OF + ".")
 kinds = [k for k in KIND_COLOR if k in wide.columns]
 labels = {"candidate": "Candidate committees ($)", "slate": "Slate committees ($)",
           "issue": "Issue committees ($)", "independent": "Independent-expenditure committees ($)"}
@@ -146,21 +166,28 @@ pin["candidate_refunds_by_year"] = {int(y): {"before_or_on_election_day": round(
                                     for y, r in refunds.iterrows()}
 print("Candidate refunds (negative gifts), by year:", pin["candidate_refunds_by_year"])
 C = pd.DataFrame(cur, index=grid); C.index.name = "days_before_election"
-# Figure 2's words. The finding rests on the 60-days-out share, pinned below: 2026 is lower
-# than every council year from 2017 to 2025, and only 2015 is lower still.
-FIG2 = dict(title="Candidates raised their money later in 2026 than in any council year after 2015",
+# Figure 2's words. The title has two parts, both checked here. Early: at 100 days out 2026 had
+# the largest share of any council year. Late: at 60 days out 2026 had less than every council
+# year from 2017 to 2025 (only 2015 had less), so more of its money came in the final two months.
+assert C.loc[100].idxmax() == 2026, C.loc[100]
+assert (C.loc[60, 2026] < C.loc[60, [y for y in C.columns if 2017 <= y <= 2025]]).all()
+FIG2 = dict(title="2026 candidates started raising early, but took in more of their money in the final two months "
+                  "than in any council year after 2015",
             subtitle="Share of each council year's candidate money raised by each day before the election, "
                      "City of Boulder, 2015–2026, %",
             source=FILINGS,
             notes="Monetary and in-kind gifts to candidate committees, by the date reported, as a share of the "
                   "gifts received through election day. Refunds and matching funds are not included. " + AS_OF + ".")
 datawrapper((100 * C).round(1).rename_axis("Days before the election").rename(columns=lambda y: f"{y} (%)"),
-            "fig2-cumulative-share-raised", **FIG2)
+            "fig2-cumulative-share-raised",
+            setup="Reverse the x-axis, so the days count down to election day from left to right.", **FIG2)
+pin["share_raised_by_100_days_out"] = {int(y): round(float(C.loc[100, y]), 3) for y in C.columns}
 pin["share_raised_by_60_days_out"] = {int(y): round(float(C.loc[60, y]), 3) for y in C.columns}
 pin["share_raised_by_30_days_out"] = {int(y): round(float(C.loc[30, y]), 3) for y in C.columns}
 print(pd.DataFrame({"by 60 days out": pin["share_raised_by_60_days_out"], "by 30 days out": pin["share_raised_by_30_days_out"]}).to_string())
 
-# Draft chart: one gray line per earlier year, 2026 in color, read from right (early) to left.
+# Draft chart: one gray line per earlier year, 2026 in color. The x-axis is reversed so time
+# runs left to right: early (many days out) on the left, election day on the right.
 fig, ax = plt.subplots(figsize=(8, 5))
 for y in C.columns:
     ax.plot(C.index, 100 * C[y], color=HIGHLIGHT if y == 2026 else MUTED, lw=2.5 if y == 2026 else 1.2)
@@ -255,6 +282,10 @@ datawrapper(b26.sort_values("maxed_out_donors_pct", ascending=False).assign(Cand
 M = L[(L.flow == "contribution") & (L.kind == "candidate")].groupby("year").match_dollars.sum()
 pin["match_dollars_by_year"] = {int(k): round(v) for k, v in M.items()}
 print(M.round(0).to_string())
+# With matching funds, in 2026 dollars: the money candidates had from gifts and the city.
+with_match = (cand + M.reindex(cand.index).fillna(0)) * CPI[2026] / CPI.reindex(cand.index)
+pin["candidate_raised_plus_matching_in_2026_dollars"] = {int(y): round(v) for y, v in with_match.items()}
+print("Gifts plus matching funds, in 2026 dollars:"); print(with_match.round(0).to_string())
 
 # %% [dollars-per-vote]
 # 5. Dollars per vote: each candidate committee's campaign spending over its votes in
@@ -294,8 +325,8 @@ FIG8 = dict(title="More people gave in 2026 than in any city election since 2015
                      "gave in all that year, 2015–2026",
             source=FILINGS,
             notes="Gifts from named people to candidate and ballot-measure committees, summed by donor and year. "
-                  "The city caps each gift to one candidate at $100, so totals above $100 are gifts to several "
-                  "candidates or measures. " + AS_OF + ".")
+                  "The city caps what one person may give one candidate at $100 per election, so totals above $100 "
+                  "are gifts to several candidates or to ballot measures, which have no cap. " + AS_OF + ".")
 datawrapper(DB.rename_axis("Year").rename(columns=lambda b: f"{b} (donors)"), "fig8-donors-by-total", **FIG8)
 # Draft chart: stacked columns by year; the bands are ordered, so one hue runs light to dark
 # (STYLE-GUIDE.md, section 8).

@@ -1,5 +1,5 @@
-Title: The donor network stayed split along slate lines
-Subtitle: Modularity of the slate split in the donor network, against the same donors with slate labels shuffled, City of Boulder council elections, 2015–2026
+Title: Slates still split the donor network in 2026, by the smallest margin since 2015
+Subtitle: Modularity of the slate split in the donor network, against two chance baselines, City of Boulder elections, 2015–2026
 Source: City of Boulder campaign-finance filings, via BoulderPublicData; endorsing groups' published slates
-Notes: Modularity is 0 when links between donors fall within slates no more often than chance. Shuffled labels: the mean of 50 shuffles.
+Notes: Modularity is 0 when links between donors fall within slates no more often than chance. Shuffled gifts: each donor keeps their number of gifts and each campaign its number of donors, but which campaign each gift went to is shuffled (mean of 20). Shuffled labels: the same network with the slate labels shuffled among donors (mean of 50).
 Credit: Chart: Brian C. Keegan, Ph.D.

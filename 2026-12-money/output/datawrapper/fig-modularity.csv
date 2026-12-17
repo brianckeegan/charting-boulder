@@ -1,8 +1,8 @@
-Year,Best split (Leiden modularity),Slate split (modularity),Shuffled-label null (mean modularity),"Gave to both sides, loose (%)",Gave to neither side (%)
-2015,0.5188,0.4358,-0.0007,11.3,32.4
-2017,0.6276,0.4543,-0.0005,0.9,20.2
-2019,0.6096,0.4253,-0.0008,0.6,16.6
-2021,0.6139,0.4775,-0.0006,0.8,30.6
-2023,0.5252,0.4387,-0.0006,6.6,16.6
-2025,0.5596,0.4019,-0.0007,12.2,28.2
-2026,0.5987,0.4036,-0.0003,13.3,21.2
+Year,Best split of the same donors (Leiden modularity),Slate split (modularity),Shuffled-label null (mean modularity),"Gave to both sides, loose (%)",Gave to neither side (%)
+2015,0.524,0.4358,-0.0007,11.3,23.8
+2017,0.6079,0.4543,-0.0005,0.9,19.5
+2019,0.5703,0.4253,-0.0008,0.6,16.2
+2021,0.5443,0.4775,-0.0006,0.8,30.0
+2023,0.5321,0.4387,-0.0006,6.6,10.8
+2025,0.5329,0.4019,-0.0007,12.2,18.2
+2026,0.5989,0.4036,-0.0003,13.3,9.0

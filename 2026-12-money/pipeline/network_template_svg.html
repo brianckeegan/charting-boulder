@@ -13,7 +13,7 @@
   :root { --surface: #ffffff; --ink: #191919; --ink2: #666666; --line: #d6d6d6;
           --edge: rgba(25, 25, 25, 0.08); --hi: rgba(25, 25, 25, 0.45);
           --none: #bab0ac; --measure: #4d4f51;
-          --new: #438bca; --ret: #4d4f51; --camp: #191919; }
+          --new: #1f77b4; --ret: #ff7f0e; --camp: #191919; }
   html, body { margin: 0; background: var(--surface); color: var(--ink);
                font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
   .wrap { max-width: 760px; margin: 0 auto; padding: 12px 12px 8px; }
@@ -61,10 +61,10 @@
     <b class="lh">Lines: a donor's gifts to a campaign this year (wider means more):</b>
     <span><i class="ln" style="height:1px"></i>$10</span>
     <span><i class="ln" style="height:2px"></i>$100</span>
-    <span><i class="ln" style="height:4px"></i>$1,000 or more</span>
+    <span><i class="ln" style="height:4px"></i>$850 or more</span>
   </div>
   <div class="controls">
-    <label>Color donors by <select id="mode"><option value="side">endorsing groups</option><option value="ret">first gift or returning</option><option value="party">party (voter file)</option><option value="age">age (voter file)</option><option value="home">homeowner (assessor)</option></select></label>
+    <label>Color donors by <select id="mode"><option value="slate" selected>slates, as the column counts</option><option value="side">endorsing groups</option><option value="ret">first gift or returning</option><option value="party">party (voter file)</option><option value="age">age (voter file)</option><option value="home">homeowner (assessor)</option></select></label>
     <button id="reset" type="button">Reset view</button>
     <span class="hint">Hover or tap any donor or campaign to highlight its connections; tap it again or the background to clear. Drag a node; scroll to zoom; drag the background to pan.</span>
   </div>
@@ -74,7 +74,7 @@
   </div>
   <p class="src">Each small square is one person who gave to a City of Boulder candidate or ballot-measure committee; each line joins a person to a campaign they gave to, wider for more money.
     People are not named. Gifts from organizations, candidates to themselves, loans and anonymous gifts are left out.
-    Donors who gave to the same campaigns sit near each other. Source: City of Boulder campaign-finance filings, via BoulderPublicData.
+    Donors who gave to the same campaigns sit near each other. At first, donors are colored by slate as the column counts them: a donor gave to both slates only if they gave to a candidate endorsed by PLAN-Boulder's slate alone and one endorsed by Boulder Progressives' and Better Boulder's alone. Source: City of Boulder campaign-finance filings, via BoulderPublicData.
     Party, age and homeownership come from matching donors to the county's 2026 voter records and the assessor's owner records by name; about half of donors match, and donors to campaigns with fewer than 10 donors are not shown.
     Chart: Brian Keegan. Layout adapted from Paperraven (BSD 3-Clause).</p>
 </div>
@@ -130,7 +130,7 @@ __LAYOUT_JS__
   var world = el("g", {}, svg), edgeLayer = el("g", {}, world), nodeLayer = el("g", {}, world), labelLayer = el("g", {}, world);
   // A line's width grows with the donor's total gift to that campaign this year (e[2], dollars),
   // on a square-root scale so a $5,000 gift does not swamp the many $25 to $100 gifts:
-  // about 0.8 at $5, 1.7 at $100, 2.9 at $400, and at most 4.
+  // about 0.8 at $5, 0.9 at $10, 1.7 at $100, 2.9 at $400, and at most 4 (from about $850).
   function edgeWidth(dollars) { return Math.min(4, 0.5 + 1.2 * Math.sqrt((dollars || 0) / 100)); }
   var lines = L.map(function (e) { return el("line", {stroke: "var(--edge)", "stroke-width": edgeWidth(e[2])}, edgeLayer); });
   var shapes = [];
@@ -194,10 +194,10 @@ __LAYOUT_JS__
       var shared = adj[n.id].filter(function (j) { return N[j].n >= 2; }).length;
       tip.innerHTML = "";
       var b = document.createElement("b"); b.textContent = n.label; tip.appendChild(b);
-      tip.appendChild(document.createTextNode((n.kind === "candidate" ? (n.contest === "mayor" ? "Mayor" : "Council") + (n.won ? ", won" : ", lost") : "Ballot-measure committee" + (n.won ? ", its side won" : ""))));
+      tip.appendChild(document.createTextNode((n.kind === "candidate" ? (n.contest === "mayor" ? "Mayor" + (n.won ? ", won" : ", lost") : n.contest === "council" ? "Council" + (n.won ? ", won" : ", lost") : "Candidate committee; not on the ballot this year") : "Ballot-measure committee" + (n.won ? ", its side won" : ""))));
       if (n.kind === "candidate") { tip.appendChild(document.createElement("br")); tip.appendChild(document.createTextNode(n.side ? "Endorsed by " + SIDENAME[n.side] : "Not endorsed by PLAN-Boulder, Boulder Progressives or Better Boulder")); }
       tip.appendChild(document.createElement("br"));
-      tip.appendChild(document.createTextNode(n.donors.toLocaleString() + " donors, " + money(n.dollars)));
+      tip.appendChild(document.createTextNode(n.donors.toLocaleString() + (n.donors === 1 ? " donor, " : " donors, ") + money(n.dollars)));
       tip.appendChild(document.createElement("br"));
       tip.appendChild(document.createTextNode(shared.toLocaleString() + " also gave to another campaign"));
     } else {
@@ -259,10 +259,24 @@ __LAYOUT_JS__
   var NOT = ["", "#c9cacb", "Not matched to a voter, or not shown"];
   var MODES = {  // colors from BRL's palette where they carry over
     side: {get: function (n) { return n.side || ""; }, cats: END.map(function (c) { return [c[0], c[1], c[0] ? "Gave to " + c[2] + " picks" : "To none of their picks", c[3]]; })},
+    // The column's strict count: a donor crosses only by giving to a candidate endorsed by one
+    // slate alone and a candidate endorsed by the other alone. Yellow (Tableau 10) for crossers
+    // passes the color-blind and normal-vision checks against the two slate colors, every pair.
+    slate: {get: function (n) { return n.slate || ""; }, cats: [
+      ["AB", "#edc948", "Gave to both slates (a candidate endorsed by each alone)"],
+      ["A", GROUP.P[0], "PLAN-Boulder's slate only"],
+      ["B", GROUP.BP[0], "Boulder Progressives' and Better Boulder's slate only"],
+      ["X", SIDECOL["P+BP"], "Only candidates both slates endorsed", END.filter(function (c) { return c[0] === "P+BP"; })[0][3]],
+      ["", "var(--none)", "No slate candidate"]]},
     ret: {get: function (n) { return n.ret ? "r" : "n"; }, cats: [["n", "var(--new)", "First gift to a city campaign this year"], ["r", "var(--ret)", "Gave in an earlier city election (2015 on)"]]},
-    party: {get: function (n) { return n.party || ""; }, cats: [["Democrat", "#438bca", "Democrat"], ["Unaffiliated", "#7a5195", "Unaffiliated"], ["Republican", "#d1495b", "Republican"], ["Other party", "#4d4f51", "Other party"], NOT]},
-    age: {get: function (n) { return n.age || ""; }, cats: [["18-29", "#a9cbe9", "18-29"], ["30-44", "#6fa6d8", "30-44"], ["45-64", "#438bca", "45-64"], ["65+", "#24598a", "65 and over"], NOT]},
-    home: {get: function (n) { return n.home || ""; }, cats: [["Homeowner", "#438bca", "Owns the home where registered"], ["Not an owner at that address", "#c46a17", "Does not own it"], NOT]}
+    // Donor attributes use Tableau 10 (tab10) hues for clear separation. Each set was checked
+    // with every pair of colors side by side (donors of any two colors can touch): all pass the
+    // normal-vision and color-blind separation floors. Party keeps blue for Democrats and red for
+    // Republicans. Age has an order, but distinct hues separate the groups better than a ramp;
+    // the legend lists the groups in age order. "Not shown" stays light gray.
+    party: {get: function (n) { return n.party || ""; }, cats: [["Democrat", "#1f77b4", "Democrat"], ["Unaffiliated", "#bcbd22", "Unaffiliated"], ["Republican", "#d62728", "Republican"], ["Other party", "#17becf", "Other party"], NOT]},
+    age: {get: function (n) { return n.age || ""; }, cats: [["18-29", "#1f77b4", "18-29"], ["30-44", "#17becf", "30-44"], ["45-64", "#bcbd22", "45-64"], ["65+", "#d62728", "65 and over"], NOT]},
+    home: {get: function (n) { return n.home || ""; }, cats: [["Homeowner", "#1f77b4", "Owns the home where registered"], ["Not an owner at that address", "#ff7f0e", "Does not own it"], NOT]}
   };
   function recolor() {
     var M = MODES[modeSel.value], col = {};

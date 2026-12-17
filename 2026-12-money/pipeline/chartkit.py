@@ -40,7 +40,7 @@ HIGHLIGHT = "#e15759"  # the one series a chart calls out against gray context l
 # way on every chart, and every chart carries the same credit line.
 CREDIT = "Chart: Brian C. Keegan, Ph.D."
 # The two committees in the 2016 fight over Ballot Issue 2H, the sugary-drink tax. Together they
-# raised about $2.2 million, more than ten times any other year's issue money, so the yearly
+# raised about $2.2 million, about eight times the most issue money in any other year, so the yearly
 # charts leave them out to show the trend, and say so in a note. Totals keep them.
 SUGARY_DRINK_TAX_2016 = {"2016|issue|No on 2H: Stop the Beverage and Grocery Tax", "2016|issue|Healthy Boulder Kids"}
 FILINGS = "City of Boulder campaign-finance filings, via BoulderPublicData"
@@ -90,7 +90,7 @@ def frame(fig, *, title, subtitle=None, source=None, notes=None, credit=CREDIT):
 
 
 def datawrapper(df, name, *, title=None, subtitle=None, source=None, notes=None,
-                credit=CREDIT, dw_dir=Path("output/datawrapper")):
+                credit=CREDIT, setup=None, dw_dir=Path("output/datawrapper")):
     """Save a chart's wide table for Datawrapper and show it, with the chart's words, to copy.
 
     The table must already be wide: the first column is the x value or region key, then one
@@ -99,7 +99,8 @@ def datawrapper(df, name, *, title=None, subtitle=None, source=None, notes=None,
     chart's words (title, subtitle, source, notes, credit) are written to `<dw_dir>/<name>.txt`
     and shown above the table. In a notebook the whole table is shown without the row index:
     select it and paste it into Datawrapper's "Paste your data" step, then copy the words into
-    its fields. Run as a script, the words and the CSV text are printed instead. Copies:
+    its fields. `setup`, if given, is an instruction for the editor (such as reversing an
+    axis); it is written last, as "Setup: ...", and is not shown to readers. Run as a script, the words and the CSV text are printed instead. Copies:
     2027-01-place and 2027-01-ballots pipeline/dw_table.py; keep them in step.
     """
     named = any(n is not None for n in df.index.names)
@@ -110,7 +111,7 @@ def datawrapper(df, name, *, title=None, subtitle=None, source=None, notes=None,
     dw_dir = Path(dw_dir); dw_dir.mkdir(parents=True, exist_ok=True)
     path = dw_dir / f"{name}.csv"
     df.to_csv(path, index=False)
-    words = chart_words(title, subtitle, source, notes, credit)
+    words = chart_words(title, subtitle, source, notes, credit) + ([f"Setup: {setup}"] if setup else [])
     # The words file holds Datawrapper's fields, one per line ("Title: ...", "Notes: ...").
     (dw_dir / f"{name}.txt").write_text("\n".join(words) + "\n")
     # Outside a notebook, print the words and the CSV; inside one, show them as HTML below.

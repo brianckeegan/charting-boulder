@@ -1,5 +1,5 @@
-Title: More donors gave to both slates in 2025 and 2026
-Subtitle: Share of donors to candidates endorsed by one slate alone who also gave to a candidate of the other slate, City of Boulder council elections, 2015–2026, %
+Title: Donors crossed slates more in 2025 and 2026; in 2026, mostly through the mayor's race
+Subtitle: Share of donors to candidates endorsed by one slate alone who also gave to a candidate of the other slate, City of Boulder elections, 2015–2026, %
 Source: City of Boulder campaign-finance filings, via BoulderPublicData; endorsing groups' published slates
-Notes: A donor crosses when they gave to at least one candidate endorsed by PLAN-Boulder County's side alone and at least one endorsed by the Better Boulder and Boulder Progressives side alone. Donors are keyed by name alone in every year (the filings have no addresses); a check with 2015 to 2023 ZIP codes found that this raises the share by at most 0.8 percentage points. The base (donors to one-sided candidates) is in the table.
+Notes: A donor crosses when they gave to at least one candidate endorsed by PLAN-Boulder County's side alone and at least one endorsed by the Better Boulder and Boulder Progressives side alone. Council races only: the same share counting only council candidates. Boulder has elected its mayor directly since 2023; in 2026, 49 of 82 crossers crossed only by giving to the other side's mayoral candidate. Donors are keyed by name alone in every year (the filings have no addresses); a check with 2015 to 2023 ZIP codes found that this raises the share by at most 0.8 percentage points. The bases are in the table.
 Credit: Chart: Brian C. Keegan, Ph.D.

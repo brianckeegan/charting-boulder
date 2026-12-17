@@ -163,6 +163,7 @@ for y in sorted(E.year.unique()):
                      share_multi_campaign_donors=multi, leiden_Q=q, leiden_communities=len(set(lab.values())), leiden_Q_sided=q_sided,
                      slate_share_of_best_sided=(q_slate / q_sided if q_sided else np.nan), slate_Q=q_slate, slate_Q_label_null_mean=ql, slate_Q_label_null_sd=qlsd,
                      ei_index=ei_index(G, slab), share_sided_donors=(sides.isin(["A", "B"])).sum() / n_d, share_cross_slate=cross,
+                     share_neither_side=(~sides.reindex(ey.donor_id.unique()).isin(["A", "B", "AB"])).mean(),
                      side_A_donors=int((sides == "A").sum()), side_B_donors=int((sides == "B").sum())))
     annual[y] = dict(G=G, lab=lab, sides=sides, P=P)
     print(y, f"donors {n_d} campaigns {n_c} edges {G.number_of_edges()} Q_leiden {q:.3f} Q_slate {q_slate:.3f} label null {ql:.3f}±{qlsd:.3f} cross {cross:.2f}")
@@ -175,24 +176,25 @@ MODW = dict(title="Slates explain most of the donor network's structure",
                      "null (left); loose share of donors who gave to both sides or to neither (right); City of "
                      "Boulder council elections, 2015–2026",
             source=SOURCE,
-            notes="The loose share counts a donor whose candidate dollars split within 60/40 between the sides; "
-                  "Figure 3 uses the strict count. Shuffled-label null: mean slate modularity over 50 shuffles "
+            notes="Both splits are scored on the donors who gave to one side's candidates, so like is compared "
+                  "with like. The loose share counts a donor whose candidate dollars split within 60/40 between "
+                  "the sides; Figure 3 uses the strict count. Neither means a donor who gave to no slate candidate. Shuffled-label null: mean slate modularity over 50 shuffles "
                   "of the side labels among the same donors. " + SIDES_NOTE)
 fig, ax = plt.subplots(1, 2, figsize=(10, 4.6))
 a = A[A.year.isin(COUNCIL_YEARS)]
-ax[0].plot(a.year, a.leiden_Q, "o-", color=C["ink"], label="Best split (Leiden)")
+ax[0].plot(a.year, a.leiden_Q_sided, "o-", color=C["ink"], label="Best split of the same donors (Leiden)")
 ax[0].plot(a.year, a.slate_Q, "s-", color=C["accent"], label="Slate split (PLAN vs Better Boulder/Progressives)")
 ax[0].plot(a.year, a.slate_Q_label_null_mean, "--", color=C[""], label="Slate split, shuffled labels")
 ax[0].set_title("Modularity", loc="left", fontsize=10); ax[0].set_ylim(bottom=min(0, a.slate_Q_label_null_mean.min() - 0.05)); ax[0].legend(fontsize=7, frameon=False)
 ax[1].plot(a.year, 100 * a.share_cross_slate, "o-", color=C["AB"], label="Gave to both sides (loose)")
-ax[1].plot(a.year, 100 * (1 - a.share_sided_donors), "s-", color=C[""], label="Gave to neither side's candidates")
+ax[1].plot(a.year, 100 * a.share_neither_side, "s-", color=C[""], label="Gave to neither side's candidates")
 ax[1].set_title("Donors (%)", loc="left", fontsize=10); ax[1].set_ylim(0, 50); ax[1].legend(fontsize=7, frameon=False)
 for x in ax: x.set_xticks(COUNCIL_YEARS)
 frame(fig, **MODW); fig.savefig(OUT / "fig-modularity.png", dpi=200); plt.close(fig)
 # Datawrapper table for the modularity chart (wide: one row per council year).
-fw = a[["year", "leiden_Q", "slate_Q", "slate_Q_label_null_mean"]].assign(
-    both=(100 * a.share_cross_slate).round(1), neither=(100 * (1 - a.share_sided_donors)).round(1)).round(4)
-fw.columns = ["Year", "Best split (Leiden modularity)", "Slate split (modularity)", "Shuffled-label null (mean modularity)",
+fw = a[["year", "leiden_Q_sided", "slate_Q", "slate_Q_label_null_mean"]].assign(
+    both=(100 * a.share_cross_slate).round(1), neither=(100 * a.share_neither_side).round(1)).round(4)
+fw.columns = ["Year", "Best split of the same donors (Leiden modularity)", "Slate split (modularity)", "Shuffled-label null (mean modularity)",
               "Gave to both sides, loose (%)", "Gave to neither side (%)"]
 datawrapper(fw, "fig-modularity", **MODW)
 
@@ -417,12 +419,14 @@ for y in ys:
 CMP = pd.DataFrame(cmp_rows); CMP.to_csv(OUT / "donor-vs-endorser-comparison.csv", index=False)
 
 if len(CMP):
-    # Exploratory chart. The title holds in every year with both values (2019 to 2026).
+    # Exploratory chart. The title holds in every year with both values (2019 to 2026); 2015 and
+    # 2017 have Mantel values but too few shared endorsers to score the slate split.
     DEW = dict(title="Slates explain shared donors better than shared endorsers",
                subtitle="Modularity of the slate split in the candidate-level donor-overlap and endorser-overlap "
                         "networks, City of Boulder council elections, 2015–2026",
                source=SOURCE_PAGES,
-               notes="Endorsement pages were captured only for 2019 to 2026, so the endorser series starts in 2019. "
+               notes="In 2015 and 2017 the captured endorsement pages share too few endorsers between candidates to "
+                     "score the slate split, so the endorser series starts in 2019. "
                      + SIDES_NOTE)
     fig, ax = plt.subplots(figsize=(7, 4.4))
     ax.plot(CMP.year, CMP.donor_overlap_slate_Q, "o-", color=C["ink"], label="Donor-overlap network")

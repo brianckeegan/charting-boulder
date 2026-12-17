@@ -25,16 +25,20 @@ these files.
 - `source-repairs.csv`: the repairs BoulderPublicData made to the city's exports, by kind, year, and repair. Written by `pipeline/retrieval.py`.
 - `expenditures-by-category.csv`: spending summed by campaign, spending category, and day. Written by `pipeline/expenditures.py`.
 - `expenditures-coverage.csv`: for each year, the latest filing and how many candidate committees had filed the final report. Written by `pipeline/expenditures.py`.
+- `payments-to-boulder-reporting-lab.csv`: what committees paid Boulder Reporting Lab, which publishes the column, by year and kind of committee. Written by `pipeline/expenditures.py`.
+- `expenditures-likely-duplicates.csv`: expenditure rows that repeat the same committee, date, payee, amount, and purpose, without the payee or purpose. Written by `pipeline/expenditures.py`.
 - `donors-by-precinct-2026.csv`: 2026 donors placed in each City of Boulder precinct, with dollars and support for Boulder Progressives' picks. Written by `pipeline/donor_precincts.py` (its private match step).
 - `donors-by-precinct-2026-summary.csv`: how many 2026 donors were matched to a voter and placed in a city precinct. Written by `pipeline/donor_precincts.py` (its private match step).
 
 ## lookups/
 
-Small tables made by hand, read by `pipeline/retrieval.py` and `pipeline/donor_precincts.py`.
+Small tables made by hand or copied from a public source, read by `pipeline/retrieval.py`,
+`pipeline/donor_precincts.py`, and `pipeline/ledger_analysis.py`.
 
 - `candidates-2026.csv`: each 2026 candidate committee's candidate, the name on the ballot, the contest, and the outcome, because the archive's 2026 list was written before the results.
 - `slates-2026-supplement.csv`: PLAN-Boulder County's 2026 picks, from its own pages, which the archive does not hold.
 - `bp-measures-2026.csv`: Boulder Progressives' 2026 positions on ballot measures, from its voter guide, used for Figure 11.
+- `cpi-u-september.csv`: the national consumer price index (CPI-U) for September of each year, 2015–2026, from the Bureau of Labor Statistics via FRED, used by `pipeline/ledger_analysis.py` to restate candidate money in 2026 dollars.
 
 ## manifest.csv
 

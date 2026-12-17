@@ -1,5 +1,5 @@
 Title: Some 2026 candidates leaned on maxed-out donors, others on small ones
 Subtitle: Share of each candidate's donors who gave the $100 maximum and who gave under $50, City of Boulder council and mayoral candidates, 2026, %
 Source: City of Boulder campaign-finance filings, via BoulderPublicData
-Notes: Candidates on the 2026 ballot with 10 or more donors. A donor's total to one candidate in one election. The two shares need not add to 100: donors who gave $50–99 are in neither. Filings as of BoulderPublicData's Dec. 16, 2026, fetch (commit 88f9ce7).
+Notes: Candidates on the 2026 ballot with 10 or more donors. A donor's total to one candidate in one election. The two shares need not add to 100: donors who gave $50–99 are in neither. Filings as of BoulderPublicData's Dec. 14–15, 2026, fetch (commit 1652d56).
 Credit: Chart: Brian C. Keegan, Ph.D.
