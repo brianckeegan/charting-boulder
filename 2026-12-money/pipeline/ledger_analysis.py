@@ -25,7 +25,7 @@ from chartkit import SUGARY_DRINK_TAX_2016  # left out of the yearly chart, so t
 
 PROC, OUT, DW = Path("data/processed"), Path("output"), Path("output/datawrapper")
 DW.mkdir(parents=True, exist_ok=True)
-AS_OF = "Filings as of BoulderPublicData's Dec. 14–15, 2026, fetch (commit 1652d56)"  # the city's totals move with amendments
+AS_OF = "Filings as of BoulderPublicData's Dec. 14–15, 2026, fetch (commit c06529c)"  # the city's totals move with amendments
 
 # The daily ledger: one row per committee, day, flow, subtype, source and gift-size band, with
 # the dollars summed. retrieval.py builds it from the city's files; donors are not in it.

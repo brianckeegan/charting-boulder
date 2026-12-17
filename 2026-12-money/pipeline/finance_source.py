@@ -23,14 +23,14 @@ from pathlib import Path
 import pandas as pd
 
 REPO = "BoulderPublicData/Campaign-Finance"
-COMMIT = "1652d566dd3049a5dd78d55e6e7a758d68ad34694996b1c42ac4fdbc608a5999"  # PR #10, Vacancy to Vitality linked to 2J (Dec. 16, 2026)
+COMMIT = "c06529c43dcb0857362c04e9dd63e87952734d9d8265f832333eba3c0d6010a3"  # PR #12, consistency pass and schema cleanup (Dec. 17, 2026)
 RAW = Path("data/raw/bpd")
 # SHA-256 of each table at COMMIT. Change these with COMMIT, never alone.
 SHA256 = {
-    "committee-crosswalk": "3da41f181285213d0393ff91b4bd4aef760bf9f951075244e355fdce1e61af34",
-    "contributions": "60faaad13ade32dbab5b02ba791160a067eecd3710730f0ec8c8210084a01ef2",
-    "expenditures": "fe579fd83bbfda4a4554846b2ade42cb9caacbd6860582829756b5b574f834dd",
-    "provenance": "2fe6961ec98e83cb159591093ea7f5ac1ae1b8a1c9b1ff33ec2196aa2cc7918e",
+    "committee-crosswalk": "448eff8db9ad619911e3f5d627ca6117e41728a963b9adb2c5d60dbc30ad6816",
+    "contributions": "566e759e5301ae7e2d1cc08141a0964e5ae132217d1b7b33d7909a7d8b10a1e2",
+    "expenditures": "2bedd68af0581e9575f2011fa54dcb73939a26b627b7969cfa585ae04a2a287a",
+    "provenance": "0aead4244b92f328dc73499f5c80463c39a4993e9910ab00cac7591d7429b6b0",
 }
 
 

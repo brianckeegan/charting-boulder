@@ -21,7 +21,7 @@ import sys; sys.path.insert(0, "pipeline")  # the folder's helpers, as a script 
 from chartkit import datawrapper, frame, FILINGS, SUGARY_DRINK_TAX_2016
 
 PROC, OUT = Path("data/processed"), Path("output")
-AS_OF = "Filings as of BoulderPublicData's Dec. 14–15, 2026, fetch (commit 1652d56)"
+AS_OF = "Filings as of BoulderPublicData's Dec. 14–15, 2026, fetch (commit c06529c)"
 COUNCIL_YEARS = [2015, 2017, 2019, 2021, 2023, 2025, 2026]
 KIND = {"Official Candidate Committee": "candidate", "Unofficial Candidate Committee": "slate",
         "Issue Committee": "issue", "Ballot Measure Committee": "issue",

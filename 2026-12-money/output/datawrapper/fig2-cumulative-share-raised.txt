@@ -1,6 +1,6 @@
 Title: 2026 candidates started raising early, but took in more of their money in the final two months than in any council year after 2015
 Subtitle: Share of each council year's candidate money raised by each day before the election, City of Boulder, 2015–2026, %
 Source: City of Boulder campaign-finance filings, via BoulderPublicData
-Notes: Monetary and in-kind gifts to candidate committees, by the date reported, as a share of the gifts received through election day. Refunds and matching funds are not included. Filings as of BoulderPublicData's Dec. 14–15, 2026, fetch (commit 1652d56).
+Notes: Monetary and in-kind gifts to candidate committees, by the date reported, as a share of the gifts received through election day. Refunds and matching funds are not included. Filings as of BoulderPublicData's Dec. 14–15, 2026, fetch (commit c06529c).
 Credit: Chart: Brian C. Keegan, Ph.D.
 Setup: Reverse the x-axis, so the days count down to election day from left to right.
