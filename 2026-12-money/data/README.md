@@ -38,6 +38,7 @@ Small tables made by hand or copied from a public source, read by `pipeline/retr
 - `candidates-2026.csv`: each 2026 candidate committee's candidate, the name on the ballot, the contest, and the outcome, because the archive's 2026 list was written before the results.
 - `slates-2026-supplement.csv`: PLAN-Boulder County's 2026 picks, from its own pages, which the archive does not hold.
 - `bp-measures-2026.csv`: Boulder Progressives' 2026 positions on ballot measures, from its voter guide, used for Figure 11.
+- `precincts.geojson`: a copy of Part 2's City of Boulder and Boulder County precinct shapes (`2027-01-place/data/processed/precincts.geojson`), for Figure 11. `pipeline/donor_precincts.py` stops if it differs from Part 2's file when that folder is present.
 - `cpi-u-september.csv`: the national consumer price index (CPI-U) for September of each year, 2015–2026, from the Bureau of Labor Statistics via FRED, used by `pipeline/ledger_analysis.py` to restate candidate money in 2026 dollars.
 
 ## manifest.csv

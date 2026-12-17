@@ -606,7 +606,8 @@ Progressives' picks?
 
 **Data.** BoulderPublicData's 2026 contributions (people only: no organizations, anonymous
 gifts, or candidates' own money) and the county's 2026 ballot report, the list of voters sent a
-ballot, which gives each voter's precinct. Precinct shapes are Part 2's.
+ballot, which gives each voter's precinct. Precinct shapes are Part 2's, copied to
+`data/lookups/precincts.geojson`.
 
 **Method.** `pipeline/donor_precincts.py` matches each donor to the voter list by cleaned first
 and last name, in four tries: the name as filed, unique among county voters; then unique among

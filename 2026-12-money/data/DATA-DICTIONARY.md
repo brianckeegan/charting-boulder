@@ -306,6 +306,18 @@ names, contests, and outcomes; votes now come from the Statements of Votes inste
 | match_basis | string | How the committee was matched to the ballot name, such as `same name` or `middle name on ballot`. |
 | verified | boolean | The match was checked. |
 
+### precincts.geojson
+
+A copy of Part 2's precinct shapes (`2027-01-place/data/processed/precincts.geojson`), so this
+folder runs on its own. `pipeline/donor_precincts.py` draws Figure 11 from it and stops if it
+differs from Part 2's file when that folder is present. One GeoJSON feature per 2026 Boulder
+County precinct (193), with two properties:
+
+| Property | Type | Meaning |
+|---|---|---|
+| precinct | string | The county's precinct ID. |
+| in_city | true/false | True if any 2026 City of Boulder contest was on the precinct's ballot. |
+
 ### cpi-u-september.csv
 
 Copied from FRED's `CPIAUCNS` series (Bureau of Labor Statistics, CPI for All Urban Consumers,

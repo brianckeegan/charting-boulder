@@ -34,11 +34,11 @@ The post-election finance reports, due 30 days after the election (December 3, 2
 
 ## Inputs from other folders
 
-This folder reads one file from another folder. Run that folder first, and copy the file
-with this folder when it moves to the public repository.
-
-- `../2027-01-place/data/processed/precincts.geojson`: Part 2's precinct shapes, for
-  Figure 11 (`pipeline/donor_precincts.py`, which stops with a message if it is missing).
+None. Figure 11 needs Part 2's precinct shapes, so a copy lives in this folder at
+`data/lookups/precincts.geojson`, and the folder runs on its own. Part 2
+(`2027-01-place/data/processed/precincts.geojson`) writes the original. When that folder is
+present, `pipeline/donor_precincts.py` stops if the two files differ, so a change to Part 2's
+shapes must be copied here.
 
 ## Layout
 

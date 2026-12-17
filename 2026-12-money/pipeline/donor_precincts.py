@@ -3,7 +3,7 @@ City of Boulder precinct (Figure 11).
 
 Reads: BoulderPublicData's 2026 contributions and committee crosswalk (pipeline/finance_source.py),
 data/processed/donor-campaign-edges.csv and campaigns.csv, data/lookups/bp-measures-2026.csv,
-Part 2's precinct shapes (../2027-01-place/data/processed/precincts.geojson), and the 2026
+a copy of Part 2's precinct shapes (data/lookups/precincts.geojson), and the 2026
 ballot report from the private boulder-voter-data archive (path in BOULDER_VOTER_DATA).
 Writes: data/processed/donors-by-precinct-2026.csv and donors-by-precinct-2026-summary.csv,
 output/donor-count-reconciliation.csv, output/donor-precincts-pinned.json, Figure 11
@@ -36,7 +36,7 @@ from retrieval_keys import clean_name
 
 ARCH = Path(os.environ.get("BOULDER_VOTER_DATA", "../../boulder-voter-data")).resolve()
 PROC, PRIV = Path("data/processed"), Path("data/private")
-PRECINCTS = Path("../2027-01-place/data/processed/precincts.geojson")  # Part 2's shapes; in_city marks the city's 60
+PRECINCTS = Path("data/lookups/precincts.geojson")  # a copy of Part 2's shapes; in_city marks the city's 60
 # Without the private voter archive (a public clone), skip the match: the map below reads the
 # precinct totals committed in data/processed/.
 if not (ARCH / "ballot-reports" / "2026-general.txt.gz").exists():
@@ -155,13 +155,20 @@ import matplotlib.pyplot as plt
 from matplotlib.collections import PatchCollection
 from matplotlib.patches import Polygon
 from chartkit import datawrapper, frame, FILINGS
-# Input from another folder (README, "Inputs from other folders"): Part 2's precinct shapes.
-if not Path("../2027-01-place/data/processed/precincts.geojson").exists():
-    raise SystemExit("Missing ../2027-01-place/data/processed/precincts.geojson: run 2027-01-place's retrieval first.")
+# Part 2's precinct shapes, copied into this folder so it runs on its own. Part 2
+# (2027-01-place) writes the original; where that folder is present, the two must match, so a change to
+# Part 2's shapes cannot leave this map on stale ones.
+PRECINCTS = Path("data/lookups/precincts.geojson")
+if not PRECINCTS.exists():
+    raise SystemExit("Missing data/lookups/precincts.geojson: copy 2027-01-place/data/processed/precincts.geojson here.")
+PART2 = Path("../2027-01-place/data/processed/precincts.geojson")
+if PART2.exists() and PART2.read_bytes() != PRECINCTS.read_bytes():
+    raise SystemExit("data/lookups/precincts.geojson differs from Part 2's: copy "
+                     "2027-01-place/data/processed/precincts.geojson here again.")
 T = pd.read_csv("data/processed/donors-by-precinct-2026.csv", dtype={"precinct": str}).set_index("precinct")
 assert not ((T.donors > 0) & (T.donors < 10)).any()  # no published count of 1 to 9
 S = pd.read_csv("data/processed/donors-by-precinct-2026-summary.csv", index_col=0).donors
-feats = [f for f in json.load(open("../2027-01-place/data/processed/precincts.geojson"))["features"] if f["properties"]["in_city"]]
+feats = [f for f in json.load(open(PRECINCTS))["features"] if f["properties"]["in_city"]]
 
 
 def rings(geom):
