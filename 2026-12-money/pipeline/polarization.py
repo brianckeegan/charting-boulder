@@ -50,11 +50,40 @@ for y, g in E[E.year.isin(W.year)].groupby("year"):
     # The denominator is the donors who gave to at least one candidate endorsed by one side
     # alone: a donor who gave only to candidates both sides endorsed, or to no slate
     # candidate, is not in it. It is written beside the share so the base is on the record.
-    strict.append({"year": y, "share_donors_A_only_and_B_only": round(float(np.mean([len(v) > 1 for v in s])) if len(s) else np.nan, 4),
+    strict.append({"year": y, "share_donors_A_only_and_B_only": round(float(np.mean([len(v) > 1 for v in s])) if len(s) else np.nan, 6),
                    "donors_to_one_side_candidates": int(len(s)),
                    "candidates_on_both_slates": int(((Cp.year == y) & (Cp.slate_side == "AB")).sum()),
                    "donors_to_both_slate_candidates_only": int(g[g.side == "AB"].donor_id.nunique() - g[g.side.isin(["A", "B"]) & g.donor_id.isin(g[g.side == "AB"].donor_id)].donor_id.nunique())})
 W = W.merge(pd.DataFrame(strict), on="year", how="left")
+
+# The same strict share in council races alone. Boulder has elected its mayor directly since
+# 2023, so in 2023 and 2026 a donor could cross by giving to one side's council candidate and
+# the other side's mayoral candidate. The council-only share measures every year the same way;
+# "crossed only through the mayor's race" counts donors who cross in all races but not in
+# council races alone.
+contest = Cp.contest.fillna("")
+council = []
+for y, g in E[E.year.isin(W.year)].groupby("year"):
+    s_all = g[g.side.isin(["A", "B"])].groupby("donor_id").side.agg(set)
+    gc = g[g.campaign_id.map(contest) == "council"]
+    s_c = gc[gc.side.isin(["A", "B"])].groupby("donor_id").side.agg(set)
+    cross_all = {d for d, v in s_all.items() if len(v) > 1}; cross_c = {d for d, v in s_c.items() if len(v) > 1}
+    council.append({"year": y, "crossers": len(cross_all), "crossers_council_only": len(cross_c),
+                    "crossed_only_through_mayor_race": len(cross_all - cross_c),
+                    "donors_to_one_side_council_candidates": int(len(s_c)),
+                    "share_council_only": round(len(cross_c) / len(s_c), 6) if len(s_c) else np.nan})
+W = W.merge(pd.DataFrame(council), on="year", how="left")
+has_mayor = Cp[(Cp.kind == "candidate") & (Cp.contest == "mayor")].year.unique()
+W.loc[~W.year.isin(has_mayor), "crossed_only_through_mayor_race"] = np.nan  # no mayor's race that year
+# Is 2026's all-races share clearly above 2015's, the earlier high? Fisher's exact test on
+# crossers against the rest of each year's base.
+from scipy.stats import fisher_exact
+Wi = W.set_index("year")
+tab = [[int(Wi.crossers[y]), int(Wi.donors_to_one_side_candidates[y] - Wi.crossers[y])] for y in (2026, 2015)]
+p_2026_vs_2015 = fisher_exact(tab).pvalue
+print(f"2026 vs 2015, all races: {Wi.crossers[2026]:.0f} of {Wi.donors_to_one_side_candidates[2026]:.0f} against "
+      f"{Wi.crossers[2015]:.0f} of {Wi.donors_to_one_side_candidates[2015]:.0f}; Fisher's exact p = {p_2026_vs_2015:.2f}")
+json.dump({"fisher_p_2026_vs_2015_all_races": round(float(p_2026_vs_2015), 3)}, open(OUT / "polarization-pinned.json", "w"), indent=1)
 # The full table, with the nulls and counts, for the record. The two charts' wide tables are
 # written with the charts, below.
 W.to_csv(OUT / "polarization-modularity.csv", index=False)
@@ -125,6 +154,44 @@ if SH.exists():
 else:
     print("name-sharing bound skipped: needs data/private/donor-name-shared.csv from retrieval.py; its saved counts stand.")
 
+# %% [rewired-null]
+# A stricter test of the slate split. The shuffled-label null (Section 3.1) keeps the network
+# and moves only the side labels, so it sits near zero in every year and cannot fail. This null
+# keeps each donor's number of gifts and each campaign's number of donors, and shuffles which
+# campaign each gift went to; donors' sides are then recomputed from the shuffled gifts. It asks
+# how much of the slate modularity the slates add beyond who gives how often and which
+# campaigns are large. 20 shuffles per year, with a fixed seed.
+import itertools
+from collections import defaultdict
+import igraph as ig
+kind = Cp.kind.to_dict(); slate = Cp.slate_side.fillna("").to_dict()
+
+def slate_q(e):
+    """Slate modularity of one year's donor projection, scored on donors with side A or B (the 60/40 rule)."""
+    c = e[(e.campaign_id.map(kind) == "candidate") & e.campaign_id.map(slate).isin(["A", "B", "AB"])]
+    sd = c.campaign_id.map(slate)
+    t = pd.DataFrame({"d": c.donor_id.values, "a": np.where(sd == "A", c.dollars, np.where(sd == "AB", c.dollars / 2, 0)),
+                      "b": np.where(sd == "B", c.dollars, np.where(sd == "AB", c.dollars / 2, 0))}).groupby("d").sum()
+    sh = t.a / (t.a + t.b); lab = {d: "A" if v >= 0.6 else "B" for d, v in sh.items() if v >= 0.6 or v <= 0.4}
+    nodes = sorted(lab); idx = {n: i for i, n in enumerate(nodes)}; w = defaultdict(int)
+    for _, g in e[e.donor_id.isin(idx)].groupby("campaign_id"):
+        for x, y in itertools.combinations(sorted(idx[d] for d in g.donor_id.unique()), 2): w[(x, y)] += 1
+    G = ig.Graph(n=len(nodes), edges=list(w)); G.es["weight"] = list(w.values())
+    return G.modularity([0 if lab[n] == "A" else 1 for n in nodes], weights="weight")
+
+rng = np.random.default_rng(20261203); rw = []
+for y in sorted(W.year):
+    e = E[E.year == y][["donor_id", "campaign_id", "dollars"]].reset_index(drop=True)
+    qs = []
+    for _ in range(20):
+        r = e.assign(campaign_id=rng.permutation(e.campaign_id.values))
+        qs.append(slate_q(r.groupby(["donor_id", "campaign_id"], as_index=False).dollars.sum()))  # merge the rare repeat pairs
+    rw.append({"year": y, "null_rewired_gifts": round(float(np.mean(qs)), 4), "null_rewired_gifts_sd": round(float(np.std(qs)), 4)})
+W = W.merge(pd.DataFrame(rw), on="year", how="left")
+W["excess_over_rewired"] = (W.slate_modularity - W.null_rewired_gifts).round(4)
+W.to_csv(OUT / "polarization-modularity.csv", index=False)
+print(W[["year", "slate_modularity", "null_rewired_gifts", "null_rewired_gifts_sd", "excess_over_rewired", "null_shuffled_labels"]].to_string(index=False))
+
 # %% [polarization-chart]
 # Two column charts, one measure each (STYLE-GUIDE.md, sections 8 and 9: one y-axis, and one
 # Datawrapper table per chart). They replace an earlier two-panel draft.
@@ -134,45 +201,64 @@ NK = pd.read_csv(OUT / "polarization-name-key-sensitivity.csv")
 SLATE_DEF = ("A donor crosses when they gave to at least one candidate endorsed by PLAN-Boulder County's "
              "side alone and at least one endorsed by the Better Boulder and Boulder Progressives side alone.")
 
-# Figure 3. The share of donors who gave to both slates (the strict measure above).
-FIG3 = dict(title="More donors gave to both slates in 2025 and 2026",
+# Figure 3. The share of donors who gave to both slates (the strict measure above), in all
+# races and in council races alone. The two differ only in 2023 and 2026, the years with a
+# mayor's race; in 2026 most crossers crossed only through it.
+mayor26 = int(W.set_index("year").crossed_only_through_mayor_race[2026]); cross26 = int(W.set_index("year").crossers[2026])
+FIG3 = dict(title="Donors crossed slates more in 2025 and 2026; in 2026, mostly through the mayor's race",
             subtitle="Share of donors to candidates endorsed by one slate alone who also gave to a candidate of the "
-                     "other slate, City of Boulder council elections, 2015–2026, %",
+                     "other slate, City of Boulder elections, 2015–2026, %",
             source=FILINGS_AND_SLATES,
-            notes=SLATE_DEF + f" Donors are keyed by name alone in every year (the filings have no addresses); "
-                  f"a check with 2015 to 2023 ZIP codes found that this raises the share by at most "
-                  f"{NK.inflation_pts.max():.1f} percentage points. The base (donors to one-sided candidates) is in "
-                  f"the table.")
-pct = (100 * W.set_index("year").share_donors_A_only_and_B_only).round(1)
-base = W.set_index("year").donors_to_one_side_candidates
-datawrapper(pd.DataFrame({"Gave to candidates of both slates (%)": pct,
-                          "Donors to one-sided slate candidates": base}).rename_axis("Year"),
+            notes=SLATE_DEF + f" Council races only: the same share counting only council candidates. Boulder has "
+                  f"elected its mayor directly since 2023; in 2026, {mayor26} of {cross26} crossers crossed only by "
+                  f"giving to the other side's mayoral candidate. Donors are keyed by name alone in every year (the "
+                  f"filings have no addresses); a check with 2015 to 2023 ZIP codes found that this raises the share "
+                  f"by at most {NK.inflation_pts.max():.1f} percentage points. The bases are in the table.")
+Wy = W.set_index("year")
+pct = (100 * Wy.share_donors_A_only_and_B_only).round(1)
+pct_c = (100 * Wy.share_council_only).round(1)
+datawrapper(pd.DataFrame({"All races (%)": pct, "Council races only (%)": pct_c,
+                          "Donors to one-sided slate candidates": Wy.donors_to_one_side_candidates,
+                          "Donors to one-sided council candidates": Wy.donors_to_one_side_council_candidates}).rename_axis("Year"),
             "fig3-donors-both-slates", **FIG3)
 fig, ax = plt.subplots(figsize=(8, 4.5))
-# The crossing share takes the "both" side color, since it counts donors on both sides.
+# The all-races share takes the "both" side color; the council-only share is ink, dashed.
 ax.plot(pct.index, pct.values, marker="o", color=SIDE["AB"], lw=2)
+ax.plot(pct_c.index, pct_c.values, marker="s", ms=4, color=INK, lw=1.5, ls="--")
 for y in (2015, 2025, 2026):  # direct labels on the points the text cites
-    ax.text(y, pct[y] + 0.35, f"{pct[y]:.1f}%", ha="center", fontsize=8, color=SIDE["AB"])
-ax.set_ylim(0, 8); ax.set_ylabel("Donors (%)"); ax.set_xticks(pct.index); ax.spines[["top", "right"]].set_visible(False)
+    ax.text(y, pct[y] + 0.35, f"{pct[y]:.1f}%", ha="center", fontsize=8, color="#555555")
+ax.text(2026, pct_c[2026] - 0.6, f"{pct_c[2026]:.1f}%", ha="center", fontsize=8, color=INK)
+ax.text(pct.index[-1] + 0.3, pct.iloc[-1], "All races", color="#555555", fontsize=8, va="center")
+ax.text(pct_c.index[-1] + 0.3, pct_c.iloc[-1], "Council\nonly", color=INK, fontsize=8, va="center")
+ax.set_ylim(0, 8); ax.set_ylabel("Donors (%)"); ax.set_xticks(pct.index)
+ax.set_xlim(pct.index[0] - 0.5, pct.index[-1] + 2.2); ax.spines[["top", "right"]].set_visible(False)
 frame(fig, **FIG3); fig.savefig(OUT / "fig3-donors-both-slates.png", dpi=200)
 plt.close(fig)
 
-# Figure 4. Slate modularity against the shuffled-label null: the split held.
-FIG4 = dict(title="The donor network stayed split along slate lines",
-            subtitle="Modularity of the slate split in the donor network, against the same donors with "
-                     "slate labels shuffled, City of Boulder council elections, 2015–2026",
+# Figure 4. Slate modularity against two chance baselines. The slate split stays above both
+# in every year, but its margin over the rewired-gifts null fell to the smallest of the series.
+ex = Wy.excess_over_rewired
+assert ex.idxmin() == 2026, ex  # the title's claim
+FIG4 = dict(title="Slates still split the donor network in 2026, by the smallest margin since 2015",
+            subtitle="Modularity of the slate split in the donor network, against two chance baselines, City of "
+                     "Boulder elections, 2015–2026",
             source=FILINGS_AND_SLATES,
             notes="Modularity is 0 when links between donors fall within slates no more often than chance. "
-                  "Shuffled labels: the mean of 50 shuffles.")
-mod = W.set_index("year")[["slate_modularity", "null_shuffled_labels"]].round(3)
+                  "Shuffled gifts: each donor keeps their number of gifts and each campaign its number of donors, "
+                  "but which campaign each gift went to is shuffled (mean of 20). Shuffled labels: the same "
+                  "network with the slate labels shuffled among donors (mean of 50).")
+mod = Wy[["slate_modularity", "null_rewired_gifts", "null_shuffled_labels"]].round(3)
 datawrapper(mod.rename(columns={"slate_modularity": "Slate split (modularity)",
+                                "null_rewired_gifts": "Shuffled gifts (modularity)",
                                 "null_shuffled_labels": "Shuffled labels (modularity)"}).rename_axis("Year"),
             "fig4-slate-modularity", **FIG4)
 fig, ax = plt.subplots(figsize=(8, 4.5))
-# Colors: the measure in ink, its null in muted gray, each labeled at its end.
+# Colors: the measure in ink, its nulls in muted gray (dashed and dotted), each labeled at its end.
 ax.plot(mod.index, mod.slate_modularity, marker="o", color=INK, lw=2)
-ax.plot(mod.index, mod.null_shuffled_labels, ls="--", color=MUTED, lw=1.5)
-ax.text(mod.index[-1] + 0.2, mod.slate_modularity.iloc[-1], "Slate split", color=INK, fontsize=8, va="center")
+ax.plot(mod.index, mod.null_rewired_gifts, ls="--", color=MUTED, lw=1.5)
+ax.plot(mod.index, mod.null_shuffled_labels, ls=":", color=MUTED, lw=1.5)
+ax.text(mod.index[-1] + 0.2, mod.slate_modularity.iloc[-1] + 0.015, "Slate split", color=INK, fontsize=8, va="center")
+ax.text(mod.index[-1] + 0.2, mod.null_rewired_gifts.iloc[-1] - 0.015, "Shuffled gifts", color="#555555", fontsize=8, va="center")
 ax.text(mod.index[-1] + 0.2, mod.null_shuffled_labels.iloc[-1], "Shuffled labels", color="#555555", fontsize=8, va="center")
 ax.set_ylim(-0.02, 0.6); ax.set_ylabel("Modularity"); ax.set_xticks(mod.index)
 ax.set_xlim(mod.index[0] - 0.5, mod.index[-1] + 2.2); ax.spines[["top", "right"]].set_visible(False)

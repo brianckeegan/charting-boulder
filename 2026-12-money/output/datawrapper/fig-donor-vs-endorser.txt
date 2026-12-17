@@ -1,5 +1,5 @@
 Title: Slates explain shared donors better than shared endorsers
 Subtitle: Modularity of the slate split in the candidate-level donor-overlap and endorser-overlap networks, City of Boulder council elections, 2015–2026
 Source: City of Boulder campaign-finance filings, via BoulderPublicData; endorsing groups' published slates; candidates' endorsement pages
-Notes: Endorsement pages were captured only for 2019 to 2026, so the endorser series starts in 2019. Sides: PLAN-Boulder County's (A) against Better Boulder and Boulder Progressives' (B), with allied groups aligned year by year.
+Notes: In 2015 and 2017 the captured endorsement pages share too few endorsers between candidates to score the slate split, so the endorser series starts in 2019. Sides: PLAN-Boulder County's (A) against Better Boulder and Boulder Progressives' (B), with allied groups aligned year by year.
 Credit: Chart: Brian C. Keegan, Ph.D.

@@ -48,8 +48,8 @@ for cid in e.campaign_id.unique():
 # endorsed a campaign; a donor's is the union over the campaigns they gave to.
 side_of = C.endorsed_by.fillna("")
 ORDER = ["P", "BP", "BB"]
-# Voter and property attributes: read from data/private/ when it exists. A donor whose
-# campaigns all had fewer than 10 donors this year shows no attributes, so a small campaign's
+# Voter and property attributes: read from data/private/ when it exists. A donor who gave
+# to any campaign with fewer than 10 donors this year shows no attributes, so a small campaign's
 # few donors cannot be told apart by them.
 ATTR = pd.read_csv(Path("data/private/donor-attributes.csv")).set_index("donor_id").fillna("") if Path("data/private/donor-attributes.csv").exists() else None
 camp_size = e.groupby("campaign_id").donor_id.nunique()
@@ -57,10 +57,15 @@ for d, sub in e.groupby("donor_id"):
     first = int(D.loc[d, "first_year"])
     groups = {g for s in side_of.reindex(sub.campaign_id).fillna("") for g in s.split("+") if g}
     side = "+".join(g for g in ORDER if g in groups)
+    # "slate" is the column's strict count (polarization.py): AB when the donor gave to a
+    # candidate endorsed by side A alone and one endorsed by side B alone; A or B when only one
+    # of those; X when they gave only to candidates both sides endorsed; "" for none of these.
+    ss = set(C.slate_side.reindex(sub.campaign_id).where(C.kind.reindex(sub.campaign_id) == "candidate").dropna())
+    slate = "AB" if {"A", "B"} <= ss else "A" if "A" in ss else "B" if "B" in ss else "X" if "AB" in ss else ""
     att = {"party": "", "age": "", "home": ""}
-    if ATTR is not None and d in ATTR.index and camp_size.reindex(sub.campaign_id).max() >= 10:
+    if ATTR is not None and d in ATTR.index and camp_size.reindex(sub.campaign_id).min() >= 10:
         a = ATTR.loc[d]; att = {"party": a.party, "age": a.age_bucket, "home": a.homeowner}
-    G.add_node(d, t="d", n=int(len(sub)), returning=first < YEAR, first=first, side=side, **att)
+    G.add_node(d, t="d", n=int(len(sub)), returning=first < YEAR, first=first, side=side, slate=slate, **att)
 for r in e.itertuples():
     G.add_edge(r.donor_id, r.campaign_id, w=float(r.dollars))
 
@@ -83,7 +88,7 @@ for n, a in G.nodes(data=True):
                       "won": a["won"], "side": a["side"], "donors": donors,
                       "dollars": round(sum(d["w"] for _, _, d in G.edges(n, data=True)))})
     else:
-        nodes.append({"x": x, "y": y, "t": "d", "n": a["n"], "ret": a["returning"], "first": a["first"], "side": a["side"],
+        nodes.append({"x": x, "y": y, "t": "d", "n": a["n"], "ret": a["returning"], "first": a["first"], "side": a["side"], "slate": a["slate"],
                       "party": a["party"], "age": a["age"], "home": a["home"]})
 # Each link carries the donor's total to that campaign this year (dollars, rounded), which the
 # page uses for the line's width. The layout ignores it: the donor page sets no "wref".
@@ -94,8 +99,6 @@ summary = {"nodes": G.number_of_nodes(), "donors": sum(1 for n in nodes if n["t"
            "donors_2plus": sum(1 for n in nodes if n["t"] == "d" and n["n"] >= 2),
            "returning_share": round(np.mean([n["ret"] for n in nodes if n["t"] == "d"]), 3)}
 print(summary)
-# the public node table keeps campaigns and donor counts only; donor attributes stay in the page
-pd.DataFrame([{k: v for k, v in n.items() if k not in ("party", "age", "home")} for n in nodes]).to_csv(Path("output/datawrapper") / f"network-{YEAR}-nodes.csv", index=False)
 
 here = Path(__file__).parent
 if ENGINE == "spring":
@@ -116,6 +119,10 @@ else:
     html = (here.joinpath("network_template_svg.html").read_text()
             .replace("__LAYOUT_JS__", here.joinpath("network_layout.js").read_text())
             .replace("__DATA__", blob).replace("__YEAR__", str(YEAR)))
+# The public node table: one row per node, with the positions the page draws (baked by Node
+# for the paperraven engine, 0-1 for the spring engine). Donors carry no name or ID, and the
+# voter attributes (party, age, homeowner) stay out of it.
+pd.DataFrame([{k: v for k, v in n.items() if k not in ("party", "age", "home")} for n in data["nodes"]]).to_csv(Path("output/datawrapper") / f"network-{YEAR}-nodes.csv", index=False)
 out = EMB / f"network-{YEAR}.html"; out.write_text(html)
 with zipfile.ZipFile(EMB / f"network-{YEAR}.zip", "w", zipfile.ZIP_DEFLATED) as z:
     z.writestr("index.html", html)

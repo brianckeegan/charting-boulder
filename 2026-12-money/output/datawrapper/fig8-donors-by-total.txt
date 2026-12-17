@@ -1,5 +1,5 @@
 Title: More people gave in 2026 than in any city election since 2015
 Subtitle: People who gave to City of Boulder candidates or ballot-measure committees, by what each gave in all that year, 2015–2026
 Source: City of Boulder campaign-finance filings, via BoulderPublicData
-Notes: Gifts from named people to candidate and ballot-measure committees, summed by donor and year. The city caps each gift to one candidate at $100, so totals above $100 are gifts to several candidates or measures. Filings as of BoulderPublicData's Dec. 16, 2026, fetch (commit 88f9ce7).
+Notes: Gifts from named people to candidate and ballot-measure committees, summed by donor and year. The city caps what one person may give one candidate at $100 per election, so totals above $100 are gifts to several candidates or to ballot measures, which have no cap. Filings as of BoulderPublicData's Dec. 14–15, 2026, fetch (commit 1652d56).
 Credit: Chart: Brian C. Keegan, Ph.D.

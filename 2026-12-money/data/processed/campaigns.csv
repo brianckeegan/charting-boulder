@@ -148,7 +148,7 @@ campaign_id,year,committee_type,committee,committee_number,candidate,kind,n_dono
 2026|cand|Jameson Goldstein,2026,Official Candidate Committee,"Committee For the Election of Jameson 'Jamo' Goldstein, C.F.E.J.G",2026-OCC-023,Jameson Goldstein,candidate,8.0,800.0,Jameson (Jamo) Goldstein,mayor,1600,False,,,,,
 2026|cand|Jamillah Richmond,2026,Official Candidate Committee,"Jamillah, A New Voice for Boulder",2026-OCC-016,Jamillah Richmond,candidate,120.0,8081.37,Jamillah Richmond,council,15377,False,,B,B,boulder_progressives,BP
 2026|cand|Jill Grano,2026,Official Candidate Committee,Jill for Council,2026-OCC-008,Jill Grano,candidate,159.0,12362.12,Jill Adler Grano,council,23079,True,,B,B,boulder_progressives,BP
-2026|cand|Lee Gilbert,2026,Official Candidate Committee,Lee4Boulder,2026-OCC-014,Lee Gilbert,candidate,0.0,0.0,Lee Gilbert,council,,,,,,,
+2026|cand|Lee Gilbert,2026,Official Candidate Committee,Lee4Boulder,2026-OCC-014,Lee Gilbert,candidate,0.0,0.0,Lee Gilbert,council,3409,False,,,,,
 2026|cand|Lisa Jacobs,2026,Official Candidate Committee,Elect Lisa Mayor,2026-OCC-020,Lisa Jacobs,candidate,0.0,0.0,Lisa Ann Jacobs,mayor,1734,False,,,,,
 2026|cand|Lynn Segal,2026,Official Candidate Committee,Segal for Boulder,2026-OCC-019,Lynn Segal,candidate,7.0,430.0,Lynn Segal,council,2942,False,,,,,
 2026|cand|Michael Smith,2026,Official Candidate Committee,Grateful Fred Instead,2026-OCC-010,Michael Smith,candidate,6.0,210.0,Michael Smith,,,,,,,,
@@ -160,4 +160,4 @@ campaign_id,year,committee_type,committee,committee_number,candidate,kind,n_dono
 2026|cand|Tara Winer,2026,Official Candidate Committee,Tara Winer for Council,2026-OCC-005,Tara Winer,candidate,145.0,12555.0,Tara Winer,council,18108,True,,A,A,plan_boulder_county,P
 2026|issue|Boulder Firefighters for a Stronger Boulder,2026,Ballot Measure Committee,Boulder Firefighters for a Stronger Boulder,2026-BMC-002,,issue,1.0,5.0,,,,,True,,,,
 2026|issue|No on 2K - Demand Fiscal Responsibility,2026,Ballot Measure Committee,No on 2K - Demand Fiscal Responsibility,2026-BMC-027,,issue,41.0,27133.41,,,,,True,,,,
-2026|issue|Vacancy to Vitality,2026,Ballot Measure Committee,Vacancy to Vitality,2026-BMC-001,,issue,2.0,393.84000000000003,,,,,False,,,,
+2026|issue|Vacancy to Vitality,2026,Ballot Measure Committee,Vacancy to Vitality,2026-BMC-001,,issue,2.0,393.84000000000003,,,,,True,,,,

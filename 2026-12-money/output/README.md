@@ -75,5 +75,5 @@ fields, written by `chartkit.datawrapper()` from the script that draws the chart
 
 - `<id>.csv`: the table for chart `<id>` (one per chart above, except Figures 5 and 6), plus `donation-size-shares.csv`, a table of donation sizes by year with no chart.
 - `<id>.txt`: the chart's title, subtitle, source, notes, and credit, one per line.
-- `network-2026-nodes.csv`: the donor page's node table: campaigns and donor counts, with no name and no voter attribute. Written by `network_embed.py`.
+- `network-2026-nodes.csv`: the donor page's node table, one row per node, with the x and y the page draws. Campaigns carry their totals; donors carry no name or ID, only their number of campaigns, first year, and side, and no voter attribute. Written by `network_embed.py`.
 - `campaign-network-nodes.csv`: the campaign page's node table. Written by `projection_embed.py`.

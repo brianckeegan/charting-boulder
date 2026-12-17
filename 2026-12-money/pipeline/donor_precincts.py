@@ -56,7 +56,7 @@ else:
 
     # Reconciliation with Section 1.6's donor count. That count is the donors in the
     # network's edge list: gifts to candidate and ballot-measure committees only. This map counts
-    # gifts to any city committee, slate and independent-expenditure committees included, but
+    # gifts to any city committee, slate committees included, but
     # needs a first and a last name. The difference is computed here, not described from memory.
     EDGE_TYPES = {"Official Candidate Committee", "Issue Committee", "Ballot Measure Committee"}
     E26 = pd.read_csv(PROC / "donor-campaign-edges.csv").query("year == 2026")
@@ -66,7 +66,7 @@ else:
     recon = pd.Series({"donors in the edge list (Section 1.6)": len(edge_names),
                        "donors on this map's list": len(map_names),
                        "on both": len(edge_names & map_names),
-                       "map only: gave only to slate or independent-expenditure committees": len(map_names - edge_names),
+                       "map only: gave only to slate committees": len(map_names - edge_names),
                        "edge list only: a one-word name, which cannot be matched to a voter": len(edge_names - map_names)})
     recon.to_csv("output/donor-count-reconciliation.csv", header=["donors"])
     print(recon.to_string())
@@ -74,7 +74,8 @@ else:
     # Which gifts support a Boulder Progressives pick: its council and mayoral candidates (Part 1's
     # campaigns.csv), its own slate committee, and committees backing a measure it endorsed yes, per
     # BoulderPublicData's committee crosswalk (data/lookups/bp-measures-2026.csv). In 2026 that
-    # measure committee is the firefighters' committee for 2L; the committee against 2K opposed one.
+    # means the committees for 2J and 2L; the committee against 2K opposed one. (Independent-
+    # expenditure committees report no gifts, so they add no donors here.)
     with contextlib.redirect_stdout(io.StringIO()):
         XW = finance_source.load("committee-crosswalk")
     XW = XW[XW.election_year == "2026"]
@@ -186,11 +187,11 @@ FIG11 = dict(title=(f"Boulder Progressives' picks drew {sh.min():.0f}% to {sh.ma
              notes=(f"People only. Donors are matched to the voter list by name; a name shared by two or more voters "
                     f"is not placed. {pin['in_city']:,} of {pin['donors_2026']:,} donors are placed in a city precinct. "
                     "A Boulder Progressives pick: its six council candidates, its mayoral candidate, its slate "
-                    "committee, or the committee for 2L, a measure it endorsed. A precinct with 1 to 9 placed donors "
+                    "committee, or the committees for 2J and 2L, measures it endorsed. A precinct with 1 to 9 placed donors "
                     f"is gray and its values are blank ({pin['precincts_fewer_than_10_donors']} precincts). "
                     f"This count of donors ({pin['donors_2026']:,}) is {pin['donors_2026'] - pin['donors_in_edge_list']} "
                     f"more than Figure 8's ({pin['donors_in_edge_list']:,}): it includes people who gave only to slate "
-                    "or independent-expenditure committees."))
+                    "committees."))
 datawrapper(T.drop(columns="fewer_than_10_donors").rename(columns={"donors": "Donors", "dollars": "Total given ($)",
                               "donors_supporting_bp": "Donors to a Boulder Progressives pick",
                               "voters": "Voters sent a 2026 ballot", "donors_per_1000_voters": "Donors per 1,000 voters",

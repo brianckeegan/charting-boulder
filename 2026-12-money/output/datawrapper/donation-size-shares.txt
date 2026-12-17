@@ -1,5 +1,5 @@
 Title: Most donations to Boulder candidates fall between $50 and the $100 cap
 Subtitle: Share of donations to City of Boulder council and mayoral candidates by size, council elections, 2015–2026, %
 Source: City of Boulder campaign-finance filings, via BoulderPublicData
-Notes: A donation is one person's total to one candidate in one election; the city caps it at $100. Over $100: totals above the cap (two committees, refunds, or merged namesakes). Filings as of BoulderPublicData's Dec. 16, 2026, fetch (commit 88f9ce7).
+Notes: A donation is one person's total to one candidate in one election; the city caps it at $100. Over $100: totals above the cap (two committees, refunds, or merged namesakes). Filings as of BoulderPublicData's Dec. 14–15, 2026, fetch (commit 1652d56).
 Credit: Chart: Brian C. Keegan, Ph.D.

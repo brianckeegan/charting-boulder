@@ -18,9 +18,10 @@ The post-election finance reports, due 30 days after the election (December 3, 2
 
 | Data | Source | Where |
 |---|---|---|
-| City contributions and expenditures, 2015–2026 | City of Boulder campaign-finance app, cleaned and published by [BoulderPublicData/Campaign-Finance](https://github.com/BoulderPublicData/Campaign-Finance), the only source, so the series reads one public, checked copy of the filings | read by `pipeline/finance_source.py` at commit `88f9ce7` (fetched Dec. 16, 2026) into `data/raw/bpd/` (ignored) |
+| City contributions and expenditures, 2015–2026 | City of Boulder campaign-finance app, cleaned and published by [BoulderPublicData/Campaign-Finance](https://github.com/BoulderPublicData/Campaign-Finance), the only source, so the series reads one public, checked copy of the filings | read by `pipeline/finance_source.py` at commit `1652d56` (fetched Dec. 14–15, 2026) into `data/raw/bpd/` (ignored) |
 | Candidate votes | Statements of Votes, cleaned and published by [BoulderPublicData/Election-Results](https://github.com/BoulderPublicData/Election-Results), at a pinned commit (`9d459ce`) | downloaded by `pipeline/retrieval.py` into `data/raw/bpd/` (ignored) |
 | Candidate names, outcomes, and slates | The archive's `campaigns/` and `endorsements/`, and `data/lookups/candidates-2026.csv` | read in place |
+| Consumer prices (for 2026 dollars) | Bureau of Labor Statistics CPI-U, U.S. city average, September of each year, via [FRED](https://fred.stlouisfed.org/series/CPIAUCNS) | `data/lookups/cpi-u-september.csv` |
 
 ## Plan
 
@@ -79,7 +80,7 @@ layout bakes run as scripts and are not in it. To rebuild it after a change to a
 python pipeline/nb_build.py pipeline/notebook.md money.ipynb --execute
 ```
 
-The narrative's numbers are from BoulderPublicData's Dec. 16, 2026, fetch (commit `88f9ce7`).
+The narrative's numbers are from BoulderPublicData's Dec. 14–15, 2026, fetch of the city's 2026 files (commit `1652d56`).
 When the pin moves, rerun the scripts, rebuild, and check the numbers in the narrative cells,
 which are written by hand.
 
@@ -94,15 +95,15 @@ heading. Add each chart's Datawrapper link here after the column runs.
 |---|---|---|---|---|
 | 1 | `fig1-raised-by-year` | Candidates raised more in 2026 than in any council year since 2015 | `ledger_analysis.py` | |
 | 1b | `fig1b-candidates-by-year` | More candidates ran for city office in 2026 than in any election since 2015 | `ledger_analysis.py` | |
-| 2 | `fig2-cumulative-share-raised` | Candidates raised their money later in 2026 than in any council year after 2015 | `ledger_analysis.py` | |
-| 3 | `fig3-donors-both-slates` | More donors gave to both slates in 2025 and 2026 | `polarization.py` | |
-| 4 | `fig4-slate-modularity` | The donor network stayed split along slate lines | `polarization.py` | |
+| 2 | `fig2-cumulative-share-raised` | 2026 candidates started raising early, but took in more of their money in the final two months than in any council year after 2015 | `ledger_analysis.py` | |
+| 3 | `fig3-donors-both-slates` | Donors crossed slates more in 2025 and 2026; in 2026, mostly through the mayor's race | `polarization.py` | |
+| 4 | `fig4-slate-modularity` | Slates still split the donor network in 2026, by the smallest margin since 2015 | `polarization.py` | |
 | 5 | `fig5-donor-network-2026` | Who gave to whom in Boulder's 2026 city election | `network_embed.py` (iframe page, `embed/network-2026.zip`) | not Datawrapper |
 | 6 | `fig6-campaign-network` | Boulder's city campaigns linked by shared donors, 2015–2026 | `projection_embed.py` (iframe page, `embed/campaign-network-2015-2026.zip`) | not Datawrapper |
 | 7 | `fig7-maxed-out-vs-small-dollar` | Some 2026 candidates leaned on maxed-out donors, others on small ones | `ledger_analysis.py` | |
 | 8 | `fig8-donors-by-total` | More people gave in 2026 than in any city election since 2015 | `ledger_analysis.py` | |
 | 9 | `fig9-candidate-spending-by-category` | Candidates moved their advertising from newspapers to digital ads | `spending.py` | |
-| 10 | `fig10-2026-candidate-spending` | Candidates who took matching funds had up to about \$25,000 to spend; 8 of 12 spent within \$1,000 of it | `spending.py` | |
+| 10 | `fig10-2026-candidate-spending` | Candidates who took matching funds had up to about \$25,000 to spend; 9 of 12 spent within \$1,000 of it | `spending.py` | |
 | 11 | `fig11-donors-by-precinct-2026` | Boulder Progressives' picks drew 20% to 74% of a precinct's donors | `donor_precincts.py` | choropleth (custom precinct basemap) |
 
 Figures 5 and 6 are interactive pages; their PNGs are snapshots from
@@ -114,8 +115,8 @@ Figures 5 and 6 are interactive pages; their PNGs are snapshots from
 
 ## How to run
 
-From the repository root, install this folder's packages (`pip install -r 2026-12-money/requirements.txt`),
-then run from this folder.
+From the repository root, install this folder's packages (`uv sync --group money`; a published copy
+of this folder has `requirements.txt` for `pip install -r requirements.txt`), then run from this folder.
 
 The analysis reads only `data/processed/` and needs no private data:
 

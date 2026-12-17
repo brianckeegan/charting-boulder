@@ -23,11 +23,11 @@ from pathlib import Path
 import pandas as pd
 
 REPO = "BoulderPublicData/Campaign-Finance"
-COMMIT = "88f9ce7f2c23ac4fc287a66df9dbff00e7e134da4b9200878e557d85c30f2786"  # PR #9, with the late 2026 reports (Dec. 16, 2026; was 006afce, Dec. 4)
+COMMIT = "1652d566dd3049a5dd78d55e6e7a758d68ad34694996b1c42ac4fdbc608a5999"  # PR #10, Vacancy to Vitality linked to 2J (Dec. 16, 2026)
 RAW = Path("data/raw/bpd")
 # SHA-256 of each table at COMMIT. Change these with COMMIT, never alone.
 SHA256 = {
-    "committee-crosswalk": "4337f2ba097c00a65a12825ee079dc96090411cc1d91e37f1f451455e1485d65",
+    "committee-crosswalk": "3da41f181285213d0393ff91b4bd4aef760bf9f951075244e355fdce1e61af34",
     "contributions": "60faaad13ade32dbab5b02ba791160a067eecd3710730f0ec8c8210084a01ef2",
     "expenditures": "fe579fd83bbfda4a4554846b2ade42cb9caacbd6860582829756b5b574f834dd",
     "provenance": "2fe6961ec98e83cb159591093ea7f5ac1ae1b8a1c9b1ff33ec2196aa2cc7918e",

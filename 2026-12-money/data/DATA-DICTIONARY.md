@@ -229,8 +229,35 @@ reports are.
 |---|---|---|
 | year | integer | Election year. |
 | latest_filing | date | The latest filing date among that year's expenditures. |
-| candidates | integer | Candidates whose committees reported any expenditure. |
-| candidates_with_final_report | integer | Of those, candidates with an expenditure on the final report, due 30 days after the election. |
+| candidates | integer | Candidates whose committees reported any gift or expenditure. |
+| candidates_with_final_report | integer | Of those, candidates with a gift or an expenditure on the final report, due 30 days after the election. |
+
+### payments-to-boulder-reporting-lab.csv
+
+Written by `pipeline/expenditures.py`. Payments to Boulder Reporting Lab, which publishes the
+column, so the column can disclose them. Its publisher files under several names (Local
+Reporting Lab Initiative, Inc., and shorter forms); only business payees are read.
+
+| Column | Type | Meaning |
+|---|---|---|
+| year | integer | Election year. |
+| committee_type | string | The city's committee type. |
+| payments | integer | Expenditure rows paid to it. |
+| dollars | number | Their total. |
+
+### expenditures-likely-duplicates.csv
+
+Written by `pipeline/expenditures.py`. One row per group of positive expenditure rows that share
+a committee, date, payee, amount, and purpose. They are kept in every total; this list is for
+checking them against the filings. The payee and purpose are not written.
+
+| Column | Type | Meaning |
+|---|---|---|
+| year | integer | Election year. |
+| committee_name | string | The committee. |
+| transaction_date | date | The date the rows report. |
+| amount | number | The amount of each row. |
+| copies | integer | How many rows repeat it (2 or more). |
 
 ### donors-by-precinct-2026.csv
 
@@ -278,6 +305,19 @@ names, contests, and outcomes; votes now come from the Statements of Votes inste
 | elected | boolean | Whether the candidate won. |
 | match_basis | string | How the committee was matched to the ballot name, such as `same name` or `middle name on ballot`. |
 | verified | boolean | The match was checked. |
+
+### cpi-u-september.csv
+
+Copied from FRED's `CPIAUCNS` series (Bureau of Labor Statistics, CPI for All Urban Consumers,
+U.S. city average, not seasonally adjusted), recorded in `data/manifest.csv`. September is the
+last month before each November election with a published index in every year: the October
+2025 index was never released. `pipeline/ledger_analysis.py` reads it to restate candidate money
+in 2026 dollars. A Denver-area index exists only twice a year, so the national index is used.
+
+| Column | Type | Meaning |
+|---|---|---|
+| year | integer | 2015 to 2026. |
+| cpi_u_september | number | The index for September of that year (1982–84 = 100). |
 
 ### slates-2026-supplement.csv
 

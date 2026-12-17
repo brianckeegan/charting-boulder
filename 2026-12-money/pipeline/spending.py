@@ -21,7 +21,7 @@ import sys; sys.path.insert(0, "pipeline")  # the folder's helpers, as a script 
 from chartkit import datawrapper, frame, FILINGS, SUGARY_DRINK_TAX_2016
 
 PROC, OUT = Path("data/processed"), Path("output")
-AS_OF = "Filings as of BoulderPublicData's Dec. 16, 2026, fetch (commit 88f9ce7)"
+AS_OF = "Filings as of BoulderPublicData's Dec. 14–15, 2026, fetch (commit 1652d56)"
 COUNCIL_YEARS = [2015, 2017, 2019, 2021, 2023, 2025, 2026]
 KIND = {"Official Candidate Committee": "candidate", "Unofficial Candidate Committee": "slate",
         "Issue Committee": "issue", "Ballot Measure Committee": "issue",
@@ -98,8 +98,8 @@ FIG9 = dict(title="Candidates moved their advertising from newspapers to digital
                   "not say where it ran is placed by the business it paid, such as a newspaper or a platform. "
                   "Newspaper ads include ads on a paper's website when the purpose does not say \"digital\" or "
                   "\"online.\" \"Other ads\": ads placed through an agency, TV, radio, and outdoor ads, and ads "
-                  "that cannot be placed. \"Other\": field work, events, fees, and entries the rules cannot "
-                  "place. Loan repayments, refunds, transfers, and donations are not counted as spending. "
+                  "that cannot be placed. \"Other\": field work and voter contact (including texts and email "
+                  "to voters), events, fees, and entries the rules cannot place. Loan repayments, refunds, transfers, and donations are not counted as spending. "
                   "Not adjusted for inflation. "
                   + AS_OF + ".")
 datawrapper(CY.round(0).astype("int64").rename_axis("Year").rename(columns=lambda k: f"{k} ($)"),
@@ -117,7 +117,7 @@ plt.close(fig)
 
 # %% [spending-2026]
 # Figure 10: what each 2026 candidate on the ballot had reported spending on, against what it
-# had to spend (gifts, matching funds, and loans). Two committees whose candidate matches no one
+# had to spend (gifts, matching funds, and loans, less reimbursements). Two committees whose candidate matches no one
 # on the ballot are left out. The 2026 reports may not be final: the notes say how many
 # candidates had filed the report due 30 days after the election (expenditures-coverage.csv).
 c26 = X[(X.kind == "candidate") & (X.year == 2026)].copy()
@@ -127,9 +127,11 @@ c26 = c26[c26.candidate.notna()]
 P26 = c26.pivot_table(index=["campaign_id", "candidate", "elected"], columns="shown", values="dollars", aggfunc="sum").reindex(columns=SHOWN).fillna(0)
 P26["total"] = P26.sum(axis=1)
 l26 = L[(L.year == 2026) & (L.flow == "contribution")]
-avail = (l26[l26.subtype.isin(["Monetary", "In-Kind", "Loan"])].groupby("campaign_id").dollars.sum()
+# Reimbursements are negative contribution rows: money a committee paid back on a gift. They
+# lower what the committee had, so they are netted here (Richmond's three come to -$1,902).
+avail = (l26[l26.subtype.isin(["Monetary", "In-Kind", "Loan", "Reimbursement"])].groupby("campaign_id").dollars.sum()
          .add(l26.groupby("campaign_id").match_dollars.sum(), fill_value=0))
-# What each candidate had to spend: gifts, loans, and matching funds received in 2026.
+# What each candidate had to spend: gifts, loans, and matching funds received in 2026, less reimbursements.
 P26["available"] = [avail.get(c, 0.0) for c in P26.index.get_level_values("campaign_id")]
 P26 = P26.sort_values("available")
 labels = [f"{c} ({'won' if str(e) == 'True' else 'lost'})" for _, c, e in P26.index]  # bar labels
@@ -149,7 +151,7 @@ print(P26[["available", "total", "took_matching_funds"]].round(0).to_string())
 # The title's finding is checked: candidates who took matching funds had at most about $25,000,
 # several were near it, and the title's count of those who spent within $1,000 of what they had
 # is computed here (the build stops if the cap claim fails). Until the final reports came in,
-# most had reported spending less; with 15 of 19 filed (as of Dec. 16, 2026), most spent
+# most had reported spending less; with 17 of 19 filed (as of the Dec. 14–15, 2026, fetch), most spent
 # nearly all of it.
 assert matched.available.max() < 26000, matched.available.max()
 assert ((matched.available > 24000) & (matched.available < 26000)).sum() >= 5
@@ -159,7 +161,7 @@ FIG10 = dict(title=(f"Candidates who took matching funds had up to about $25,000
                     f"{near_all} of {len(matched)} spent "
                     f"within $1,000 of it"),
              subtitle="Spending reported by each 2026 City of Boulder council and mayoral candidate committee, by "
-                      "what it paid for, against the money it had to spend (gifts, matching funds, and loans), dollars",
+                      "what it paid for, against the money it had to spend (gifts, matching funds, and loans, less reimbursements), dollars",
              source=FILINGS,
              notes=f"Filings through {pd.Timestamp(cov.latest_filing):%b. %-d, %Y}; {int(cov.candidates_with_final_report)} "
                    f"of {int(cov.candidates)} candidates had filed the final report, due 30 days after the election, "
