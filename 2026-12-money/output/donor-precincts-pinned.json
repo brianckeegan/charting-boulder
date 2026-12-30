@@ -1,20 +1,20 @@
 {
  "donors_2026": 1763,
- "matched": 1017,
- "in_city": 832,
+ "matched": 911,
+ "in_city": 755,
  "share_supporting_bp_range": [
   20.0,
-  73.7
+  82.4
  ],
- "precincts_with_share": 28,
+ "precincts_with_share": 26,
  "donors_per_precinct_range": [
   0,
-  96
+  85
  ],
- "precincts_fewer_than_10_donors": 31,
+ "precincts_fewer_than_10_donors": 33,
  "donors_in_edge_list": 1749,
  "dollars_per_precinct_range": [
   0.0,
-  11193.0
+  10218.0
  ]
 }

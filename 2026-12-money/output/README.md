@@ -37,6 +37,7 @@ column cites are pinned in the three `*-pinned.json` files.
 - `polarization-name-key-sensitivity.csv`: saved counts of the check of name-only against name-and-ZIP donor keys, 2015 to 2023; it can no longer be rerun. Written by `polarization.py`.
 - `name-sharing-bound.csv`: the strict crossing share and retention with and without donors whose name two or more 2026 voters share. Written by `polarization.py` (only where the private flag file exists).
 - `namematch-comparison.csv`: aggregate counts comparing Name Match runs with the name rules. Written by `linkage_compare.py`.
+- `splink-trial.csv`: totals from a trial of two other ways to link donors to voters, against the name rules: Splink, a record-linkage tool, and the name rules plus three added rules, which Figure 11 uses. It gives links made, links checked against known voters, wrong links among people from outside the county, and the effect on Figure 11. Written by `linkage_splink.py`.
 - `donor-count-reconciliation.csv`: why Figure 11 counts 14 more 2026 donors than Figure 8. Written by `donor_precincts.py` (its private match step).
 
 ## The network pages

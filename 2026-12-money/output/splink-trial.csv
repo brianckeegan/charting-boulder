@@ -1,0 +1,27 @@
+test,measure,name rules,name rules + three,splink
+2026 donors,donors,1763,1763,1763
+2026 donors,linked,1017,911,966
+2026 donors,linked to the same voter as the name rules,1017,889,893
+2026 donors,linked to the same voter as Splink,893,887,966
+2026 donors,links Splink gives a probability under 0.5,58,under 10,0
+2026 donors,"share on the voter list, estimated by Splink's model",,,0.627
+known donors,donors,2270,2270,2270
+known donors,linked to the right voter,2043,1911,1926
+known donors,linked to another voter,21,12,26
+"outsiders, address on file",people with no filed address that fits a county voter,2935,2935,2935
+"outsiders, address on file",linked (wrongly) to a county voter,7.7%,0.0%,0.9%
+"outsiders, no address",people with no filed address that fits a county voter,2935,2935,2935
+"outsiders, no address",linked (wrongly) to a county voter,7.7%,2.2%,1.6%
+"fresh outsiders, address on file",people with no filed address that fits a county voter,2914,2914,
+"fresh outsiders, address on file",linked (wrongly) to a county voter,7.9%,0.0%,
+"fresh outsiders, no address",people with no filed address that fits a county voter,2914,2914,
+"fresh outsiders, no address",linked (wrongly) to a county voter,7.9%,2.5%,
+2026 donors,estimated links to an outsider's namesake (from the outsiders' rates),50,under 10,under 10
+Figure 11,donors placed in city precincts,832,755,794
+Figure 11,precincts with 10 or more donors,28,26,29
+Figure 11,"share to a Boulder Progressives pick, lowest and highest precinct (%)",20 to 74,20 to 82,20 to 83
+Figure 11,"share to a Boulder Progressives pick, all placed donors (%)",47.8,49.7,48.7
+Figure 11,"donors by precinct, correlation with the name rules' map",,0.995,0.992
+Figure 11,"share by precinct, correlation with the name rules' map",,0.967,0.934
+Figure 11,median change in a precinct's share (points),,2.9,4.1
+Figure 11,largest change in a precinct's share (points),,8.7,11.7

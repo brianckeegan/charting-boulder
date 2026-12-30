@@ -1,6 +1,9 @@
 ,donors
 2026 donors (people),1763
-matched to a voter,1017
-in City of Boulder precincts,832
-in other Boulder County precincts,185
-not matched,746
+matched to a voter,911
+in City of Boulder precincts,755
+in other Boulder County precincts,156
+not matched,852
+not matched: no voter by that name,669
+not matched: several voters by that name,55
+"not matched: one voter by that name, but the match is not reliable",128

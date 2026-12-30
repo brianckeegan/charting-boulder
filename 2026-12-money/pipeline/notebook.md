@@ -32,7 +32,7 @@ cell below or from a file the cell writes.
 | 8 | `fig8-donors-by-total` | More people gave in 2026 than in any city election since 2015 |
 | 9 | `fig9-candidate-spending-by-category` | Candidates moved their advertising from newspapers to digital ads |
 | 10 | `fig10-2026-candidate-spending` | Candidates who took matching funds had up to about \$25,000 to spend; 9 of 12 spent within \$1,000 of it |
-| 11 | `fig11-donors-by-precinct-2026` | Boulder Progressives' picks drew 20% to 74% of a precinct's donors |
+| 11 | `fig11-donors-by-precinct-2026` | Boulder Progressives' picks drew 20% to 82% of a precinct's donors |
 
 Every other chart is exploratory, marked so in its heading, and carries no figure number.
 
@@ -605,20 +605,34 @@ small.
 
 ## 3.7 Where the 2026 donors live
 
-### Figure 11. Boulder Progressives' picks drew 20% to 74% of a precinct's donors
+### Figure 11. Boulder Progressives' picks drew 20% to 82% of a precinct's donors
 
 **Question.** Where in the city do the 2026 donors live, and where did they give to Boulder
 Progressives' picks?
 
 **Data.** BoulderPublicData's 2026 contributions (people only: no organizations, anonymous
 gifts, or candidates' own money) and the county's 2026 ballot report, the list of voters sent a
-ballot, which gives each voter's precinct. Precinct shapes are Part 2's, copied to
+ballot, which gives each voter's precinct. City filings have had no addresses since 2024, so
+a donor's addresses are those filed under the same name in the city's 2015-2023 filings and in
+the state's campaign finance files since 2016. Precinct shapes are Part 2's, copied to
 `data/lookups/precincts.geojson`.
 
-**Method.** `pipeline/donor_precincts.py` matches each donor to the voter list by cleaned first
-and last name, in four tries: the name as filed, unique among county voters; then unique among
-City of Boulder voters; then the same two tries with BoulderPublicData's standardized first name
-(Jim becomes James). A name shared by two or more voters at every try is not placed. The match
+**Method.** `pipeline/donor_precincts.py` matches each donor to the voter list with the rules in
+`pipeline/donor_links.py`. It starts from the only voter with the donor's cleaned first and last
+name: as filed, among county voters; then among City of Boulder voters; then the same two tries
+with BoulderPublicData's standardized first name (Jim becomes James). Three rules then use the
+addresses:
+
+1. A match on a name alone is dropped when the name is common: when more than 0.2 voters would
+   have it by chance, from how common the first and last names are.
+2. A match is dropped when the donor has addresses on file and none fits the voter's street or
+   ZIP code, past or present.
+3. A donor still unmatched is placed when exactly one voter by that name has lived at a street
+   address the donor filed.
+
+`pipeline/linkage_splink.py` tested the rules on state donors from outside the county, who should
+match no one. With no address to go on, a unique name alone wrongly matched 7.7% of them, and these
+rules matched 2.2% (`output/splink-trial.csv`). The match
 names people, so it stays in the ignored `data/private/` and runs only as a script; the notebook
 reads the precinct totals. A gift supports a Boulder Progressives pick when it went to one of its
 six council candidates, its mayoral candidate, its slate committee, or a committee backing a
@@ -634,16 +648,20 @@ people who gave only to slate committees
 (`output/donor-count-reconciliation.csv`). A precinct with 1 to 9 placed donors is gray, and
 its count, dollars, and share are blank, so a few donors cannot be singled out.
 
-**What it shows.** Of 1,763 people who gave to a 2026 city campaign, 1,017 (58%) matched one
-voter, and 832 live in City of Boulder precincts; 185 live elsewhere in the county. Most of the
-rest have no voter by that name in the county (681), likely people who live outside it or file
-under another name; 65 share a name with several voters. The donors cluster in a few
-precincts: one had 96 donors who gave \$11,193, and the next had 60. 28
-precincts have 10 or more placed donors, and 31 have 1 to 9 and are gray. In the 28, the share
-who gave to a Boulder Progressives pick ran from 20% to 74%; the highest shares are in a cluster of north-central precincts.
+**What it shows.** Of 1,763 people who gave to a 2026 city campaign, 911 (52%) matched one
+voter, and 755 live in City of Boulder precincts; 156 live elsewhere in the county. Most of the
+rest have no voter by that name in the county (669), likely people who live outside it or file
+under another name. Another 55 share a name with several voters, and 128 share a name with one
+voter, but the match is not reliable: the name is common or no filed address fits. The donors
+cluster in a few precincts: one had 85 donors who gave \$10,218, and the next had 55. 26
+precincts have 10 or more placed donors, and 33 have 1 to 9 and are gray. In the 26, the share
+who gave to a Boulder Progressives pick ran from 20% to 82%; the highest share, in the north of
+the city, rests on 17 donors, and the next highest is 68%.
 
-**Limits.** Only 47% of donors are placed in a city precinct, and the match favors people with
-uncommon names. Donor counts follow precinct size; the table gives donors per 1,000 voters for a
+**Limits.** Only 43% of donors are placed in a city precinct, and the match favors people with
+uncommon names and people whose address is on file. Most of the 26 precincts have fewer than 20
+placed donors, so one or two donors can move a share by 10 points. Two people with one name share the
+addresses filed under it. Donor counts follow precinct size; the table gives donors per 1,000 voters for a
 fair comparison. A donor who moved since registering is placed at the voter-list address.
 
 # 4. Polarization: more crossers, a weaker split
