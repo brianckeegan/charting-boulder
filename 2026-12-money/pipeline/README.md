@@ -8,15 +8,16 @@ Python script's docstring says what it reads, what it writes, and how to run it.
 
 These rebuild `data/processed/`. They need the network. `retrieval.py` and the match step of
 `donor_precincts.py` also need a private archive (slates, endorsement pages, and the county
-voter list) that is not published. That match step also needs `pyarrow`; the script's header gives
-the command.
+voter list) that is not published. That match step and `donor_attributes.py` also need `pyarrow`;
+their headers give the command.
 
 - `finance_source.py`: reads BoulderPublicData's campaign-finance tables at a pinned commit, checks each file's SHA-256, and caches it in the ignored `data/raw/bpd/`; imported by the scripts below.
 - `retrieval.py`: builds the donor network, campaign, endorser, slate, and daily-ledger tables in `data/processed/` from BoulderPublicData's filings, the Statements of Votes, the lookups, and the private archive.
 - `retrieval_keys.py`: the donor-name cleaner, copied from `retrieval.py` so other scripts can key and match names the same way without running the retrieval.
 - `expenditures.py`: sorts every expenditure into a spending category by keyword rules and writes `data/processed/expenditures-by-category.csv` and `expenditures-coverage.csv`.
-- `donor_links.py`: the rules that link a donor to a voter by name and filed address; imported by `donor_precincts.py` and `linkage_splink.py`.
+- `donor_links.py`: the rules that link a donor to a voter by name and filed address; imported by `donor_precincts.py`, `donor_attributes.py`, and `linkage_splink.py`.
 - `donor_precincts.py`: matches 2026 donors to the voter list by name and filed address (private), writes the precinct totals to `data/processed/`, and draws Figure 11; without the archive it only draws the figure.
+- `donor_attributes.py`: writes the party, age, and homeowner colors of the donor network page to the ignored `data/private/`, using the same links as Figure 11 (private). Run it after `donor_precincts.py` and before `network_embed.py`.
 
 ## Analysis
 
