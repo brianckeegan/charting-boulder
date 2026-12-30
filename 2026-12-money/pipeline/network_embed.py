@@ -3,7 +3,8 @@
 the network that a heat map of shared donors hides.
 
 Reads: data/processed/donor-campaign-edges.csv, campaigns.csv, and donors.csv, and, where it
-exists, the private data/private/donor-attributes.csv (party, age, and homeowner menu).
+exists, the private data/private/donor-attributes.csv (party, age, and homeowner menu), which
+pipeline/donor_attributes.py writes.
 Writes: embed/network-<year>.html, embed/network-<year>.zip, and
 output/datawrapper/network-<year>-nodes.csv.
 

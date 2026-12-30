@@ -11,14 +11,13 @@ Reads:
 - data/lookups/candidates-2026.csv and data/lookups/slates-2026-supplement.csv;
 - a local clone of the private boulder-voter-data archive (path in the BOULDER_VOTER_DATA
   environment variable, default ../../boulder-voter-data): earlier candidate lists, endorsement
-  slates and pages, the 2026 ballot report (the county's list of voters sent a ballot), and
-  assessor owner names.
+  slates and pages, and the 2026 ballot report (the county's list of voters sent a ballot).
 
 Writes the anonymized tables in data/processed/ (donor-campaign-edges.csv, donors.csv,
 campaigns.csv, candidates-on-ballot.csv, group-slates.csv, group-alignment.csv,
 endorser-campaign-edges.csv, endorser-nodes.csv, ledger-daily.csv, source-repairs.csv), and
-private files to the ignored data/private/ (the donor-id key, donor attributes from the voter
-match, and hand-check lists). data/DATA-DICTIONARY.md describes every processed column.
+private files to the ignored data/private/ (the donor-id key, checks of
+donor names against the voter list, and hand-check lists). data/DATA-DICTIONARY.md describes every processed column.
 
 Nothing under data/processed names a donor or an individual endorser. Donors are keyed by
 cleaned name alone in every year, because the public filings have no addresses. Donor ids are
@@ -371,33 +370,17 @@ LED.to_csv(PROC / "ledger-daily.csv", index=False)
 REP = finance_source.repairs(); REP.to_csv(PROC / "source-repairs.csv", index=False)
 print("ledger rows", len(LED), "undated", int(L.date.isna().sum()), "repairs", REP[REP.repair == "split record joined"].values.tolist())
 
-# ----------------------------------------------------------------------------- donors matched to voter and property records
-# Each donor key is matched to the county's 2026 ballot report (voters sent a 2026 ballot): by
-# cleaned name and ZIP code when the key has one and the pair is unique among voters, else by
-# a cleaned name that is unique among all voters. Unmatched donors stay unmatched. From the
-# match: party, an age bucket, and "homeowner" (the voter's last name is in the owner names of
-# an assessor account at the voter's street address). Written to data/private/ (ignored by
-# git), keyed by the pseudonymous donor id; names and addresses are not written. Only the
-# donor network page reads them, and only for donors to campaigns with 10 or more donors.
+# ----------------------------------------------------------------------------- donors and the voter list: name checks
+# Two private tables, keyed by the pseudonymous donor id. donor-name-shared.csv flags donors whose
+# name two or more voters share. donor-namematch-links.csv compares Name Match's links with plain
+# name rules, for linkage_compare.py. The donor network page's party, age, and homeowner colors come
+# from pipeline/donor_attributes.py, which uses better rules (pipeline/donor_links.py).
 PRIV = Path("data/private"); PRIV.mkdir(parents=True, exist_ok=True)
 vb = pd.read_csv(ARCH / "ballot-reports" / "2026-general.txt.gz", sep="|", dtype=str, encoding="latin-1", quoting=3,
-                 usecols=["VOTER_ID", "FIRST_NAME", "LAST_NAME", "RES_ADDRESS", "RES_ZIP", "YOB", "PARTY"]).fillna("")
+                 usecols=["VOTER_ID", "FIRST_NAME", "LAST_NAME", "RES_ZIP", "YOB"]).fillna("")
 cl = [clean_name(f, l) for f, l in zip(vb.FIRST_NAME, vb.LAST_NAME)]
-vb["name_clean"] = [(f + " " + l).strip() for f, l, _ in cl]; vb["last_clean"] = [l for _, l, _ in cl]
+vb["name_clean"] = [(f + " " + l).strip() for f, l, _ in cl]
 vb["zip5"] = vb.RES_ZIP.str[:5]
-# A street key for matching voters to assessor accounts: unit and apartment numbers dropped.
-UNIT = re.compile(r"\b(APT|UNIT|STE|SUITE|SPC|LOT|BLDG|TRLR)\b.*$|#.*$")
-def street_key(s):
-    """An address in upper case without its unit or apartment number."""
-    s = UNIT.sub("", norm_text(s).upper()).strip()
-    return re.sub(r"\s+\d+[A-Z]?$", "", s)  # a trailing unit number
-vb["street"] = vb.RES_ADDRESS.map(street_key)
-own = pd.read_csv(ARCH / "assessor" / "2026" / "owner-address.csv.gz", dtype=str,
-                  usecols=["str_num", "str_pfx", "str", "str_sfx", "owner_name", "account_type"]).fillna("")
-own = own[own.account_type.isin(["RESIDENTIAL", "RESIDENTIAL CONDO", "MANUFACTURED HOME", "RESIDENT LAND"])]
-own["street"] = (own.str_num + " " + own.str_pfx + " " + own.str + " " + own.str_sfx).map(street_key)
-owners_at = own.groupby("street").owner_name.agg(lambda s: " ".join(norm_text(x).upper() for x in s))
-vb["homeowner"] = [bool(l) and (" " + l.upper() + " ") in (" " + owners_at.get(st, "") + " ") for l, st in zip(vb.last_clean, vb.street)]
 # Counts and first rows by name and ZIP, and by name alone, for the unique-match rules below.
 by_nz = vb.groupby(["name_clean", "zip5"]); nz_n = by_nz.size(); nz_first = by_nz.head(1).set_index(["name_clean", "zip5"])
 by_n = vb.groupby("name_clean"); n_n = by_n.size(); n_first = by_n.head(1).set_index("name_clean")
@@ -406,17 +389,11 @@ by_n = vb.groupby("name_clean"); n_n = by_n.size(); n_first = by_n.head(1).set_i
 pd.DataFrame({"donor_id": list(donor_id.values()),
               "name_shared_by_voters": [n_n.get(k.split("|")[0], 0) >= 2 for k in donor_id]}) \
     .to_csv(PRIV / "donor-name-shared.csv", index=False)
-def bucket(yob):
-    """An age bucket in 2026 from a birth year: "18-29", "30-44", "45-64", "65+", or "" if unknown."""
-    try: a = 2026 - int(yob)
-    except ValueError: return ""
-    return "18-29" if a < 30 else "30-44" if a < 45 else "45-64" if a < 65 else "65+"
-PARTY = {"DEM": "Democrat", "REP": "Republican", "UAF": "Unaffiliated"}
 # Name Match links, when pipeline/linkage_run.sh has run: a donor key takes the voter
 # that all of its donor records' clusters point to; records that point to two voters, or to
 # none, leave the key to the rules below.
 # NAMEMATCH_DIR picks the run (default data/private/namematch; data/private/namematch-era for
-# the era-matched test). Another run writes its own attribute and review files, named after it.
+# the era-matched test). Another run writes its own links and review files, named after it.
 NM = Path(os.environ.get("NAMEMATCH_DIR", "data/private/namematch"))
 TAG = "" if NM.name == "namematch" else NM.name.replace("namematch", "")
 nm_voter = {}
@@ -444,11 +421,8 @@ for k, did in donor_id.items():
     rule = ("name+zip" if z and nz_n.get((name, z), 0) == 1 else "unique name" if n_n.get(name, 0) == 1 else "none")
     rule_vid = (nz_first.loc[(name, z)].VOTER_ID if rule == "name+zip" else n_first.loc[name].VOTER_ID if rule == "unique name" else "")
     rows.append({"donor_id": did, "match": how, "rule_match": rule,
-                 "agree_with_rule": (how == "namematch" and rule != "none" and rule_vid == nm_voter.get(k)),
-                 "party": (PARTY.get(r.PARTY, "Other party") if r is not None else ""),
-                 "age_bucket": (bucket(r.YOB) if r is not None else ""),
-                 "homeowner": ("Homeowner" if r is not None and r.homeowner else "Not an owner at that address" if r is not None else "")})
-DA = pd.DataFrame(rows); DA.to_csv(PRIV / f"donor-attributes{TAG}.csv", index=False)
+                 "agree_with_rule": (how == "namematch" and rule != "none" and rule_vid == nm_voter.get(k))})
+DA = pd.DataFrame(rows); DA.to_csv(PRIV / f"donor-namematch-links{TAG}.csv", index=False)
 # Hand-check list, private: the cases where Name Match and the rules differ. It holds
 # names, so it stays in data/private/ and is never staged.
 rev = []
@@ -466,4 +440,4 @@ for k, did in donor_id.items():
                 "voter_name": "" if v is None else v.name_clean, "voter_zip": "" if v is None else v.zip5,
                 "voter_yob": "" if v is None else v.YOB})
 pd.DataFrame(rev).to_csv(PRIV / f"namematch{TAG}-review.csv", index=False)
-print("donor matches:", DA.match.value_counts().to_dict(), "voters homeowner share", round(vb.homeowner.mean(), 3))
+print("donor matches:", DA.match.value_counts().to_dict())
