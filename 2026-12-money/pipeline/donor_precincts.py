@@ -1,10 +1,11 @@
-"""Where the 2026 donors live: donors matched to the county voter file by name, mapped by
-City of Boulder precinct (Figure 11).
+"""Where the 2026 donors live: donors matched to the county voter file by name and filed address,
+mapped by City of Boulder precinct (Figure 11).
 
 Reads: BoulderPublicData's 2026 contributions and committee crosswalk (pipeline/finance_source.py),
 data/processed/donor-campaign-edges.csv and campaigns.csv, data/lookups/bp-measures-2026.csv,
-a copy of Part 2's precinct shapes (data/lookups/precincts.geojson), and the 2026
-ballot report from the private boulder-voter-data archive (path in BOULDER_VOTER_DATA).
+a copy of Part 2's precinct shapes (data/lookups/precincts.geojson), and, from the private
+boulder-voter-data archive (path in BOULDER_VOTER_DATA), the ballot reports, the city's 2015-2023
+filings, and the state's campaign finance files.
 Writes: data/processed/donors-by-precinct-2026.csv and donors-by-precinct-2026-summary.csv,
 output/donor-count-reconciliation.csv, output/donor-precincts-pinned.json, Figure 11
 (fig11-donors-by-precinct-2026) and its Datawrapper table, and the private, ignored
@@ -13,25 +14,24 @@ data/private/donor-precinct-matches-2026.csv.
 Run from the folder: python pipeline/donor_precincts.py
 Without the private archive (as in a public copy), the match is skipped and the map section
 draws Figure 11 from the committed precinct totals. The map section is what money.ipynb shows;
-it reads only data/processed/ and Part 2's precinct shapes.
+it reads only data/processed/ and Part 2's precinct shapes. With the archive, the match also needs
+pyarrow, which the shared environment leaves out (from the repository root):
+  cd 2026-12-money && uv run --group money --with pyarrow==27.0.0 python pipeline/donor_precincts.py
 
 The match, private: each 2026 donor (a person who gave to a 2026 city campaign) is matched to
-the 2026 ballot report, the county's list of voters sent a ballot, by cleaned first and last
-name, in four tries, stopping at the first that finds exactly one voter:
-  1. the name as filed, unique among all county voters;
-  2. the name as filed, unique among voters in City of Boulder precincts;
-  3. BoulderPublicData's standardized first name (Jim -> James), unique countywide;
-  4. the standardized name, unique among City of Boulder voters.
-A name shared by two or more voters at every try stays unmatched. The voter's precinct places
-the donor. The donor-to-voter table names people, so it is written only to the ignored
-data/private/; data/processed/ gets precinct totals.
+the 2026 ballot report, the county's list of voters sent a ballot, by the rules in
+pipeline/donor_links.py. A donor is linked to the only voter with that name, unless an address
+filed under the name points elsewhere or the name is too common to trust without an address; a
+filed street address can also pick one voter among several. The voter's precinct places the donor.
+pipeline/linkage_splink.py tests these rules. The donor-to-voter table names people, so it is
+written only to the ignored data/private/; data/processed/ gets precinct totals.
 """
 # %% [donor-precinct-match]
 import io, contextlib, json, os, sys
 from pathlib import Path
 import numpy as np, pandas as pd
 sys.path.insert(0, str(Path(__file__).parent) if "__file__" in globals() else "pipeline")
-import finance_source
+import donor_links, finance_source
 from retrieval_keys import clean_name
 
 ARCH = Path(os.environ.get("BOULDER_VOTER_DATA", "../../boulder-voter-data")).resolve()
@@ -87,32 +87,27 @@ else:
         set(C[C.committee_name.str.contains("Boulder Progressives") & (C.committee_type == "Unofficial Candidate Committee")].committee_number)
     C["supports_bp"] = C.committee_number.isin(bp_committees)
 
-    # The voter file: the 2026 ballot report, names cleaned the same way.
-    vb = pd.read_csv(ARCH / "ballot-reports" / "2026-general.txt.gz", sep="|", dtype=str, encoding="latin-1", quoting=3,
-                     usecols=["VOTER_ID", "FIRST_NAME", "LAST_NAME", "PRECINCT"]).fillna("").drop_duplicates("VOTER_ID")
-    vcl = [clean_name(f, l) for f, l in zip(vb.FIRST_NAME, vb.LAST_NAME)]
-    vb["name"] = [f"{f} {l}".strip() for f, l, _ in vcl]
+    # The voter file and the addresses filed under each donor's name (pipeline/donor_links.py).
     shapes = json.load(open(PRECINCTS))["features"]
     city_precincts = {f["properties"]["precinct"] for f in shapes if f["properties"]["in_city"]}
-    vb["in_city"] = vb.PRECINCT.isin(city_precincts)
-    county_n = vb.name.value_counts()
-    county_one = vb.drop_duplicates("name", keep=False).set_index("name").PRECINCT
-    city_one = vb[vb.in_city].drop_duplicates("name", keep=False).set_index("name").PRECINCT
+    vb = donor_links.load_voters(ARCH, city_precincts)
+    with contextlib.redirect_stdout(io.StringIO()):
+        links = donor_links.Links(vb, donor_links.nickname_table(finance_source.load("contributions")))
 
     donors = C.groupby("name").agg(name_std=("name_std", "first"), gifts=("amount", "size"), dollars=("amount", "sum"),
                                    supports_bp=("supports_bp", "max")).reset_index()
-
-
-    def place(r):
-        """A donor's precinct and how it was found, from the first of the four tries that finds one voter."""
-        for key, tier in ((r["name"], "as filed"), (r.name_std, "standardized first name")):
-            if key in county_one.index: return county_one[key], f"{tier}, unique in county"
-            if key in city_one.index: return city_one[key], f"{tier}, unique in city"
-        return "", "not matched (no voter by that name)" if r["name"] not in county_n.index else "not matched (several voters)"
-
-
-    pl = [place(r) for _, r in donors.iterrows()]
-    donors["precinct"] = [p for p, _ in pl]; donors["how"] = [h for _, h in pl]
+    filed = donor_links.filed_addresses(ARCH)
+    book = donor_links.address_book(filed[filed.nm.isin(set(donors.name) | set(donors.name.map(links.std_name)))])
+    none = ((), ())
+    precinct_of = vb.set_index("VOTER_ID").PRECINCT.to_dict()
+    pl = []
+    for r in donors.itertuples():
+        found = [book.get(n, none) for n in {r.name, links.std_name(r.name)}]
+        streets, zips = ({x for f in found for x in f[i]} for i in (0, 1))
+        pl.append(links.place(r.name, streets, zips, r.name_std))
+    donors["precinct"] = [precinct_of.get(v, "") for v, _ in pl]; donors["how"] = [h for _, h in pl]
+    # The precinct by the name rules alone, kept for linkage_splink.py's comparison.
+    donors["name_rules_precinct"] = [precinct_of.get(links.by_name(n, s), "") for n, s in zip(donors.name, donors.name_std)]
     donors["in_city"] = donors.precinct.isin(city_precincts)
     PRIV.mkdir(exist_ok=True)
     donors.to_csv(PRIV / "donor-precinct-matches-2026.csv", index=False)  # names: never staged
@@ -140,7 +135,12 @@ else:
     summary = pd.Series({"2026 donors (people)": len(donors), "matched to a voter": int((donors.precinct != "").sum()),
                          "in City of Boulder precincts": int(donors.in_city.sum()),
                          "in other Boulder County precincts": int(((donors.precinct != "") & ~donors.in_city).sum()),
-                         "not matched": int((donors.precinct == "").sum())})
+                         "not matched": int((donors.precinct == "").sum()),
+                         "not matched: no voter by that name": int((donors.how == "not linked: no voter by that name").sum()),
+                         "not matched: several voters by that name": int((donors.how == "not linked: several voters by that name").sum()),
+                         "not matched: one voter by that name, but the match is not reliable":
+                             int(donors.how.isin(["not linked: no filed address fits the voter",
+                                                  "not linked: common name, no street address to confirm it"]).sum())})
     summary.to_csv(PROC / "donors-by-precinct-2026-summary.csv", header=["donors"])
     print(summary.to_string())
 
@@ -191,8 +191,8 @@ FIG11 = dict(title=(f"Boulder Progressives' picks drew {sh.min():.0f}% to {sh.ma
              subtitle=("2026 donors to City of Boulder campaigns by the precinct where they are registered to vote: "
                        "number of donors, total given (dollars), and share who gave to a Boulder Progressives pick (%)"),
              source=FILINGS + "; Boulder County 2026 voter list; endorsing groups' published slates",
-             notes=(f"People only. Donors are matched to the voter list by name; a name shared by two or more voters "
-                    f"is not placed. {pin['in_city']:,} of {pin['donors_2026']:,} donors are placed in a city precinct. "
+             notes=(f"People only. Donors are matched to the voter list by name and by addresses in past filings; "
+                    f"doubtful matches are left out. {pin['in_city']:,} of {pin['donors_2026']:,} donors are placed in a city precinct. "
                     "A Boulder Progressives pick: its six council candidates, its mayoral candidate, its slate "
                     "committee, or the committees for 2J and 2L, measures it endorsed. A precinct with 1 to 9 placed donors "
                     f"is gray and its values are blank ({pin['precincts_fewer_than_10_donors']} precincts). "

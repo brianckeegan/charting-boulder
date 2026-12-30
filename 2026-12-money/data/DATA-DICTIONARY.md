@@ -262,9 +262,9 @@ checking them against the filings. The payee and purpose are not written.
 ### donors-by-precinct-2026.csv
 
 Written by `pipeline/donor_precincts.py`. One row per City of Boulder precinct (60). 2026 donors
-(people only) were matched to the county's 2026 ballot report by name and placed at their
-voter's precinct; a name shared by two or more voters is not placed. The match itself is
-private. Where a precinct has 1 to 9 placed donors, its donor values are blank, so a few donors
+(people only) were matched to the county's 2026 ballot report by name and by addresses in past
+filings, and placed at their voter's precinct; a doubtful match is not placed
+(`pipeline/donor_links.py` has the rules). The match itself is private. Where a precinct has 1 to 9 placed donors, its donor values are blank, so a few donors
 cannot be singled out.
 
 | Column | Type | Meaning |
@@ -280,11 +280,11 @@ cannot be singled out.
 
 ### donors-by-precinct-2026-summary.csv
 
-Written by `pipeline/donor_precincts.py`. Five rows: how the 2026 donors were placed.
+Written by `pipeline/donor_precincts.py`. Eight rows: how the 2026 donors were placed.
 
 | Column | Type | Meaning |
 |---|---|---|
-| (first column, no name) | string | The count's label: `2026 donors (people)`, `matched to a voter`, `in City of Boulder precincts`, `in other Boulder County precincts`, or `not matched`. |
+| (first column, no name) | string | The count's label: `2026 donors (people)`, `matched to a voter`, `in City of Boulder precincts`, `in other Boulder County precincts`, or `not matched`; then the three reasons for no match, which add up to `not matched`. |
 | donors | integer | The count. |
 
 ## data/lookups/

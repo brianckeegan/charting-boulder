@@ -8,13 +8,15 @@ Python script's docstring says what it reads, what it writes, and how to run it.
 
 These rebuild `data/processed/`. They need the network. `retrieval.py` and the match step of
 `donor_precincts.py` also need a private archive (slates, endorsement pages, and the county
-voter list) that is not published.
+voter list) that is not published. That match step also needs `pyarrow`; the script's header gives
+the command.
 
 - `finance_source.py`: reads BoulderPublicData's campaign-finance tables at a pinned commit, checks each file's SHA-256, and caches it in the ignored `data/raw/bpd/`; imported by the scripts below.
 - `retrieval.py`: builds the donor network, campaign, endorser, slate, and daily-ledger tables in `data/processed/` from BoulderPublicData's filings, the Statements of Votes, the lookups, and the private archive.
 - `retrieval_keys.py`: the donor-name cleaner, copied from `retrieval.py` so other scripts can key and match names the same way without running the retrieval.
 - `expenditures.py`: sorts every expenditure into a spending category by keyword rules and writes `data/processed/expenditures-by-category.csv` and `expenditures-coverage.csv`.
-- `donor_precincts.py`: matches 2026 donors to the voter list by name (private), writes the precinct totals to `data/processed/`, and draws Figure 11; without the archive it only draws the figure.
+- `donor_links.py`: the rules that link a donor to a voter by name and filed address; imported by `donor_precincts.py` and `linkage_splink.py`.
+- `donor_precincts.py`: matches 2026 donors to the voter list by name and filed address (private), writes the precinct totals to `data/processed/`, and draws Figure 11; without the archive it only draws the figure.
 
 ## Analysis
 
@@ -56,3 +58,9 @@ except for aggregate counts. Name Match runs in its own Python 3.8 environment.
 - `linkage_prep.py`: writes Name Match's donor and voter input files and its settings.
 - `linkage_run.sh`: runs Name Match on those inputs.
 - `linkage_compare.py`: compares Name Match runs with each other and with the name rules, and writes aggregate counts to `output/namematch-comparison.csv`.
+
+## Testing the donor-to-voter rules against Splink
+
+A private step, like the ones above. It is the test behind the rules that place donors in Figure 11.
+
+- `linkage_splink.py`: links 2026 donors to voters with Splink, borrowing addresses from the city's 2015-2023 filings and the state's campaign finance files; links them again with the name rules alone and with the rules in `donor_links.py`; tests all three methods on known donors and on people from outside the county; and writes totals to `output/splink-trial.csv`. Its header says how to make its environment.

@@ -104,7 +104,7 @@ heading. Add each chart's Datawrapper link here after the column runs.
 | 8 | `fig8-donors-by-total` | More people gave in 2026 than in any city election since 2015 | `ledger_analysis.py` | |
 | 9 | `fig9-candidate-spending-by-category` | Candidates moved their advertising from newspapers to digital ads | `spending.py` | |
 | 10 | `fig10-2026-candidate-spending` | Candidates who took matching funds had up to about \$25,000 to spend; 9 of 12 spent within \$1,000 of it | `spending.py` | |
-| 11 | `fig11-donors-by-precinct-2026` | Boulder Progressives' picks drew 20% to 74% of a precinct's donors | `donor_precincts.py` | choropleth (custom precinct basemap) |
+| 11 | `fig11-donors-by-precinct-2026` | Boulder Progressives' picks drew 20% to 82% of a precinct's donors | `donor_precincts.py` | choropleth (custom precinct basemap) |
 
 Figures 5 and 6 are interactive pages; their PNGs are snapshots from
 `pipeline/embed_snapshot.js`, and their tables are the pages' node files in
@@ -131,7 +131,8 @@ python pipeline/nb_build.py pipeline/notebook.md money.ipynb --execute
 ```
 
 `pipeline/donor_precincts.py` draws Figure 11 from `data/processed/` and Part 2's precinct
-shapes; its donor-to-voter match runs only where the private voter archive is present.
+shapes; its donor-to-voter match runs only where the private voter archive is present, and then
+also needs `pyarrow` (the script's header gives the command).
 
 Retrieval (`retrieval.py`, `expenditures.py`) rebuilds `data/processed/` from
 BoulderPublicData's filings and a private archive of slates, endorsements, and the county voter
