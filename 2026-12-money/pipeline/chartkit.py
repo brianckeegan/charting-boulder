@@ -89,6 +89,9 @@ def frame(fig, *, title, subtitle=None, source=None, notes=None, credit=CREDIT):
     fig.tight_layout(rect=(0, 0.015 + height(foot.count("\n") + 1.6, 6.5), 1, top))
 
 
+MAX_ROWS_SHOWN = 30  # a longer table is only written to its CSV
+
+
 def datawrapper(df, name, *, title=None, subtitle=None, source=None, notes=None,
                 credit=CREDIT, setup=None, dw_dir=Path("output/datawrapper")):
     """Save a chart's wide table for Datawrapper and show it, with the chart's words, to copy.
@@ -97,10 +100,11 @@ def datawrapper(df, name, *, title=None, subtitle=None, source=None, notes=None,
     column per series (STYLE-GUIDE.md, section 9). A named index, or one of labels, becomes
     the first column; plain row numbers are dropped, even when a sort has shuffled them. The
     chart's words (title, subtitle, source, notes, credit) are written to `<dw_dir>/<name>.txt`
-    and shown above the table. In a notebook the whole table is shown without the row index:
-    select it and paste it into Datawrapper's "Paste your data" step, then copy the words into
-    its fields. `setup`, if given, is an instruction for the editor (such as reversing an
-    axis); it is written last, as "Setup: ...", and is not shown to readers. Run as a script, the words and the CSV text are printed instead. Copies:
+    and shown in the notebook. A table of MAX_ROWS_SHOWN rows or fewer is shown there too, without
+    the row index: select it and paste it into Datawrapper's "Paste your data" step, then copy the
+    words into its fields. For a longer table the CSV's path and size are shown instead: upload that
+    file. Returns nothing, so a notebook cell that ends with this call does not print the table twice. `setup`, if given, is an instruction for the editor (such as reversing an
+    axis); it is written last, as "Setup: ...", and is not shown to readers. Run as a script, the same is printed as text. Copies:
     2027-01-place and 2027-01-ballots pipeline/dw_table.py; keep them in step.
     """
     named = any(n is not None for n in df.index.names)
@@ -115,13 +119,14 @@ def datawrapper(df, name, *, title=None, subtitle=None, source=None, notes=None,
     # The words file holds Datawrapper's fields, one per line ("Title: ...", "Notes: ...").
     (dw_dir / f"{name}.txt").write_text("\n".join(words) + "\n")
     # Outside a notebook, print the words and the CSV; inside one, show them as HTML below.
+    short = len(df) <= MAX_ROWS_SHOWN
     try:
         get_ipython  # noqa: F821  (defined only inside IPython and Jupyter)
     except NameError:
         print(f"Datawrapper table {path}:")
         print("\n".join(words))
-        print(df.to_csv(index=False))
-        return df
+        print(df.to_csv(index=False) if short else f"{len(df)} rows, {df.shape[1]} columns, in the file only.")
+        return
     from html import escape
     from IPython.display import HTML, display
     # Jupyter and GitHub read a pair of $ signs as LaTeX; these classes tell MathJax 2 and 3
@@ -129,6 +134,6 @@ def datawrapper(df, name, *, title=None, subtitle=None, source=None, notes=None,
     _html = lambda s: HTML('<div class="tex2jax_ignore mathjax_ignore">' + s + '</div>')
     words_html = "<br>".join("<b>{}:</b> {}".format(*map(escape, w.split(": ", 1))) for w in words)
     display(_html(f"<p><b>Datawrapper table</b> <code>{path}</code>: {len(df)} rows, {df.shape[1]} columns. "
-                 "Select the table and paste it into Datawrapper; copy the words into its fields.</p>"
-                 f"<p>{words_html}</p>" + df.to_html(index=False, na_rep="")))
-    return df
+                 + ("Select the table and paste it into Datawrapper; copy the words into its fields." if short
+                    else "Too long to show here: upload the file to Datawrapper, and copy the words into its fields.")
+                 + f"</p><p>{words_html}</p>" + (df.to_html(index=False, na_rep="") if short else "")))

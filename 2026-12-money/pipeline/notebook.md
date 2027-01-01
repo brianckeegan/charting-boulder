@@ -55,7 +55,8 @@ analysis, change the script and rebuild the notebook.
 
 Each chart's words (title, subtitle, source, notes, and credit) are set once in its script.
 The same words go on the matplotlib draft and, through `datawrapper()` in
-`pipeline/chartkit.py`, above the chart's table, ready to copy into Datawrapper's fields.
+`pipeline/chartkit.py`, below the chart, ready to copy into Datawrapper's fields. A chart's table is
+shown there when it has 30 rows or fewer; every table is a CSV in `output/datawrapper/`.
 
 **What is not in this notebook, and why.**
 
